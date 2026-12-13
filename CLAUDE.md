@@ -1,0 +1,100 @@
+# CLAUDE.md
+
+Guidance for Claude (and any developer) working in this repository.
+
+## What this is
+
+Algo Trader is a personal **strategy playground** for one owner. It tries trading ideas on real NSE market data with no money at risk, shows the picks with their reasons, and backtests them against the Nifty 50. Later, a proven strategy can be pointed at a real Zerodha account. Data sources, strategies and brokers are **plugins**: adding one must not mean rewriting the app.
+
+It is an experiment, not investment advice, and the UI says so.
+
+**Read before changing anything:** the approved docs in `docs/` are the source of truth.
+
+| Doc                                                      | Use it for                                      |
+| -------------------------------------------------------- | ----------------------------------------------- |
+| [Phase 0 Design](docs/specs/2026-12-13-phase0-design.md) | Goals, plugin contracts, strategies, milestones |
+| `docs/plans/<date>-<milestone>.md`                       | The detailed plan for the milestone in progress |
+
+If the code and a doc disagree, stop and ask. If a change needs something the docs don't call for (a table, service, screen or dependency), update the doc first and get the owner's approval.
+
+The sister project AssetNest (`/Volumes/work/assetnest`) uses the same stack and conventions. When unsure how something is done, look there first.
+
+## Layout
+
+```
+apps/api/           FastAPI API + APScheduler jobs (Python, uv)
+  src/algo_trader/core/        settings, db, scheduler, plugin registry, shared types
+  src/algo_trader/plugins/     data/, strategies/, brokers/ (one file per plugin)
+  src/algo_trader/modules/     market, screener, backtest
+  migrations/                  Alembic
+  tests/
+apps/web/           SPA (React, Vite, TypeScript), installable web app
+packages/api-client/  TypeScript client (generated from the API's OpenAPI schema from M4)
+infra/              docker-compose.yml (postgres + api)
+scripts/            check-no-real-data.sh (pre-commit and CI)
+docs/               specs/ and plans/
+```
+
+Each module owns its routes, models, services and tests. Modules call each other only through service functions, never by reading each other's tables.
+
+## Commands
+
+```bash
+# Local services: Postgres on :5433, api on :8100 (AssetNest keeps :5432 and :8000)
+cp infra/.env.example infra/.env
+docker compose -f infra/docker-compose.yml up -d --build --wait
+
+# Python (from apps/api). On the Mac (outside Docker) point at the compose Postgres:
+export ALGO_TRADER_DATABASE_URL=postgresql+asyncpg://algo_trader:dev-only-password@localhost:5433/algo_trader
+uv sync
+uv run uvicorn algo_trader.main:create_app --factory --reload --port 8100   # stop the compose api first
+uv run pytest                      # needs Docker: tests use testcontainers Postgres
+uv run ruff check . && uv run ruff format --check .
+uv run mypy
+uv run alembic upgrade head
+uv run alembic revision --autogenerate -m "<message>"   # always review the output by hand
+
+# TypeScript (from repo root)
+pnpm install
+pnpm dev                           # web on :5174, proxies /api to :8100
+pnpm lint && pnpm typecheck && pnpm test
+pnpm build
+
+# Before committing
+pre-commit run --all-files
+```
+
+## Rules
+
+### Safety (never break these)
+
+- **No secrets or account details in git**: no API keys, Kite tokens, client IDs or `.env` files. `infra/.env.example` holds dummy `dev-only-…` values only.
+- **No data files in git**, except the public index lists in `apps/api/src/algo_trader/modules/market/universe/*.csv`. The guard is `scripts/check-no-real-data.sh`.
+- **No path to a real order without an explicit, separate switch** (from Phase 2). A broker plugin with `is_real_money = True` is never the default.
+- No sign-in in Phase 0, so it runs only on the Mac. Sign-in (passkeys, as in AssetNest) is required before any deploy.
+- The repository stays private.
+
+### Strategies and data
+
+- **Every pick has a reason**, in numbers and in words. A pick without `reasons` is a bug.
+- **No look-ahead.** Every calculation for date _D_ uses only bars with `date <= D`. Each strategy has a test that hides every bar after `as_of` and gets the same result.
+- If fewer than 5 stocks pass a screen, show fewer and say so. Never pad the list.
+- Prices are floats (`double precision`) for analysis in Phase 0. From Phase 1, when orders and P&L arrive, money is `Decimal` / paise, never floats.
+- Use adjusted close for returns, CAGR and backtests, and raw close for displayed prices.
+- NRI accounts may trade delivery (CNC) only: Phase 2 strategies must not depend on intraday.
+
+### Code
+
+- Python 3.13+, Ruff, mypy strict, pytest.
+- TypeScript in strict mode, ESLint, Prettier, Vitest (Playwright from M4).
+- **Test first:** write a failing test, then the code, then commit. Tests run against a real Postgres via testcontainers, so don't mock the database. Market-data tests use made-up bars, never the network.
+- Formats follow AssetNest's content guidelines: money as `₹1,25,000`, dates as `12 Dec 2026`, 12-hour time, WCAG 2.2 AA.
+- No `dangerouslySetInnerHTML`, no inline scripts, no third-party scripts or analytics.
+- Add as few dependencies as possible. Name each new one, and the reason for it, in the PR description.
+
+### Workflow
+
+- One branch and one PR per milestone (M0–M4, spec §9), following the milestone's plan in `docs/plans/`.
+- CI must be green before merging.
+- Commit messages end with the co-author line the session asks for.
+- Don't push or open PRs unless the owner asks.
