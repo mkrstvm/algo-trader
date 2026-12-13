@@ -6,6 +6,8 @@ from typing import Any
 import pytest
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from testcontainers.community.postgres import PostgresContainer
 
 from algo_trader.config import Settings
@@ -38,3 +40,26 @@ async def client(pg_url: str) -> AsyncIterator[AsyncClient]:
         AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c,
     ):
         yield c
+
+
+@pytest.fixture(scope="session")
+def migrated_url(pg_url: str) -> str:
+    """pg_url with every migration applied (once per session)."""
+    from tests.test_migrations import alembic
+
+    result = alembic(pg_url, "upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    return pg_url
+
+
+@pytest.fixture
+async def db(migrated_url: str) -> AsyncIterator[AsyncSession]:
+    """A session on the migrated database. Market tables are emptied after each test."""
+    engine = create_async_engine(migrated_url)
+    try:
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            yield session
+        async with engine.begin() as conn:
+            await conn.execute(text("TRUNCATE daily_bars"))
+    finally:
+        await engine.dispose()
