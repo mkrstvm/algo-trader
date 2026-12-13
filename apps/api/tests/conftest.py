@@ -21,6 +21,7 @@ def make_settings(**over: Any) -> Settings:
     values: dict[str, Any] = {
         "database_url": "postgresql+asyncpg://x:x@127.0.0.1:1/x",
         "env": "test",
+        "scheduler_enabled": False,
     }
     values.update(over)
     return Settings(**values)

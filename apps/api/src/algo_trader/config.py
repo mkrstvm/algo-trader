@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     database_url: PostgresDsn
     env: Literal["dev", "test", "prod"] = "dev"
+    # The 16:30 IST market refresh job. Tests turn it off.
+    scheduler_enabled: bool = True
 
 
 @lru_cache

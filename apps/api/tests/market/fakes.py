@@ -1,0 +1,71 @@
+"""Test doubles for market data."""
+
+from datetime import date, timedelta
+
+import pandas as pd
+
+from algo_trader.core.plugins import BAR_COLUMNS
+
+TODAY = date(2026, 12, 11)  # a Friday
+
+
+class FakeSource:
+    """In-memory data source: bars for each symbol on weekdays, up to `until`."""
+
+    id = "fake"
+    name = "Fake"
+
+    def __init__(self, symbols: list[str], until: date = TODAY, history_days: int = 3000) -> None:
+        self.until = until
+        self.adj_factor = 1.0
+        self.calls: list[tuple[list[str], date, date]] = []
+        days = pd.bdate_range(TODAY - timedelta(days=history_days), TODAY + timedelta(days=30))
+        self.bars = pd.DataFrame(
+            [
+                {
+                    "symbol": s,
+                    "date": d.date(),
+                    "open": 100.0 + i,
+                    "high": 101.0 + i,
+                    "low": 99.0 + i,
+                    "close": 100.5 + i,
+                    "adj_close": 100.0 + i,
+                    "volume": 1000 + i,
+                }
+                for s in symbols
+                for i, d in enumerate(days)
+            ],
+            columns=list(BAR_COLUMNS),
+        )
+
+    def daily_bars(self, symbols: list[str], start: date, end: date) -> pd.DataFrame:
+        self.calls.append((sorted(symbols), start, end))
+        b = self.bars
+        last = min(end, self.until)
+        mask = b["symbol"].isin(symbols) & (b["date"] >= start) & (b["date"] <= last)
+        out = b[mask].copy()
+        out["adj_close"] = out["adj_close"] * self.adj_factor
+        return out.reset_index(drop=True)
+
+    def expected_rows(self, symbol: str, start: date, end: date) -> int:
+        b = self.bars
+        return int(((b["symbol"] == symbol) & (b["date"] >= start) & (b["date"] <= end)).sum())
+
+
+class BlockingSource(FakeSource):
+    """Waits in daily_bars until `release` is set (it runs in a worker thread)."""
+
+    def __init__(self, symbols: list[str]) -> None:
+        super().__init__(symbols, history_days=10)
+        import threading
+
+        self.release = threading.Event()
+
+    def daily_bars(self, symbols: list[str], start: date, end: date) -> pd.DataFrame:
+        self.release.wait(timeout=10)
+        return super().daily_bars(symbols, start, end)
+
+
+class FailingSource(FakeSource):
+    def daily_bars(self, symbols: list[str], start: date, end: date) -> pd.DataFrame:
+        raise RuntimeError("Yahoo is down")

@@ -14,7 +14,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from algo_trader.config import Settings, get_settings
+from algo_trader.core import registry
+from algo_trader.core.plugins import DataSource
 from algo_trader.db import CONNECT_TIMEOUT_S, get_engine, make_engine
+from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
+from algo_trader.modules.market.routes import router as market_router
 
 log = logging.getLogger(__name__)
 
@@ -24,17 +28,26 @@ class Health(BaseModel):
     database: Literal["ok", "unreachable"]
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, data_source: DataSource | None = None
+) -> FastAPI:
     settings = settings or get_settings()
+    source = data_source or registry.data_source(registry.DEFAULT_DATA_SOURCE)
     docs = settings.env != "prod"
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.engine = make_engine(str(settings.database_url))
         app.state.sessionmaker = async_sessionmaker(app.state.engine, expire_on_commit=False)
+        app.state.refresher = MarketRefresher(app.state.sessionmaker, source)
+        scheduler = make_scheduler(app.state.refresher) if settings.scheduler_enabled else None
+        if scheduler:
+            scheduler.start()
         try:
             yield
         finally:
+            if scheduler:
+                scheduler.shutdown(wait=False)
             await app.state.engine.dispose()
 
     app = FastAPI(
@@ -45,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/api/openapi.json" if docs else None,
     )
     app.state.settings = settings
+    app.include_router(market_router)
 
     @app.get("/api/health", response_model=Health, responses={503: {"model": Health}})
     async def health(
