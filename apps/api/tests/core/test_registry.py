@@ -1,0 +1,35 @@
+from dataclasses import dataclass
+
+import pytest
+
+from algo_trader.core import registry
+
+
+@dataclass
+class P:
+    id: str
+
+
+def test_build_rejects_duplicate_ids() -> None:
+    with pytest.raises(ValueError, match="duplicate plugin id: a"):
+        registry.build([P("a"), P("b"), P("a")])
+
+
+def test_build_keys_by_id() -> None:
+    assert list(registry.build([P("a"), P("b")])) == ["a", "b"]
+
+
+def test_data_sources_lists_yahoo() -> None:
+    assert "yahoo" in registry.data_sources()
+    assert registry.data_source("yahoo").name == "Yahoo Finance"
+    assert registry.DEFAULT_DATA_SOURCE == "yahoo"
+
+
+def test_unknown_data_source_raises_keyerror() -> None:
+    with pytest.raises(KeyError, match="nope"):
+        registry.data_source("nope")
+
+
+def test_no_strategies_or_brokers_yet() -> None:
+    assert registry.strategies() == {}
+    assert registry.brokers() == {}

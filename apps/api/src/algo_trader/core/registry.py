@@ -1,0 +1,46 @@
+"""Plugin registry. Plugins are listed here explicitly: one line per plugin."""
+
+from collections.abc import Iterable
+from functools import cache
+from typing import Protocol
+
+from algo_trader.core.plugins import Broker, DataSource, Strategy
+from algo_trader.plugins.data.yahoo import YahooDataSource
+
+DEFAULT_DATA_SOURCE = "yahoo"
+
+
+class _HasId(Protocol):
+    @property
+    def id(self) -> str: ...
+
+
+def build[T: _HasId](plugins: Iterable[T]) -> dict[str, T]:
+    out: dict[str, T] = {}
+    for p in plugins:
+        if p.id in out:
+            raise ValueError(f"duplicate plugin id: {p.id}")
+        out[p.id] = p
+    return out
+
+
+@cache
+def data_sources() -> dict[str, DataSource]:
+    return build([YahooDataSource()])
+
+
+@cache
+def strategies() -> dict[str, Strategy]:
+    return build([])  # M2: pullback_uptrend, quality_discount
+
+
+@cache
+def brokers() -> dict[str, Broker]:
+    return build([])  # Phase 1: paper; Phase 2: kite
+
+
+def data_source(source_id: str) -> DataSource:
+    try:
+        return data_sources()[source_id]
+    except KeyError:
+        raise KeyError(f"unknown data source: {source_id}") from None

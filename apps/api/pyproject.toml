@@ -10,6 +10,9 @@ dependencies = [
     "sqlalchemy[asyncio]",
     "asyncpg",
     "alembic",
+    "yfinance>=1.8.0",
+    "pandas>=3.1.2",
+    "apscheduler>=3.11,<4",
 ]
 
 [dependency-groups]
@@ -21,6 +24,7 @@ dev = [
     "asgi-lifespan",
     "ruff",
     "mypy",
+    "pandas-stubs>=3.1.2.261202",
 ]
 
 [build-system]
