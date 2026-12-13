@@ -54,6 +54,11 @@ uv run mypy
 uv run alembic upgrade head
 uv run alembic revision --autogenerate -m "<message>"   # always review the output by hand
 
+# Market data (M1): refresh now (also runs at 16:30 IST, Mon–Fri), then check the cache
+curl -X POST localhost:8100/api/market/refresh
+curl -s localhost:8100/api/market/status
+ALGO_TRADER_NETWORK_TESTS=1 uv run pytest -m network   # the one test that calls Yahoo
+
 # TypeScript (from repo root)
 pnpm install
 pnpm dev                           # web on :5174, proxies /api to :8100
