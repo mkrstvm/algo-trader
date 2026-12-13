@@ -10,10 +10,10 @@ It is an experiment, not investment advice, and the UI says so.
 
 **Read before changing anything:** the approved docs in `docs/` are the source of truth.
 
-| Doc                                                      | Use it for                                      |
-| -------------------------------------------------------- | ----------------------------------------------- |
-| [Phase 0 Design](docs/specs/2026-12-13-phase0-design.md) | Goals, plugin contracts, strategies, milestones |
-| `docs/plans/<date>-<milestone>.md`                       | The detailed plan for the milestone in progress |
+| Doc                                           | Use it for                                      |
+| --------------------------------------------- | ----------------------------------------------- |
+| [Phase 0 Design](docs/specs/phase0_design.md) | Goals, plugin contracts, strategies, milestones |
+| `docs/plans/<date>-<milestone>.md`            | The detailed plan for the milestone in progress |
 
 If the code and a doc disagree, stop and ask. If a change needs something the docs don't call for (a table, service, screen or dependency), update the doc first and get the owner's approval.
 

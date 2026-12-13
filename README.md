@@ -4,7 +4,7 @@ A personal strategy playground for NSE stocks. Try trading ideas on real market 
 
 > ⚠ This is an experiment, not investment advice.
 
-Design: [docs/specs/2026-12-13-phase0-design.md](docs/specs/2026-12-13-phase0-design.md). Guidance for contributors: [CLAUDE.md](CLAUDE.md).
+Design: [docs/specs/phase0_design.md](docs/specs/phase0_design.md). Guidance for contributors: [CLAUDE.md](CLAUDE.md).
 
 ## Run it locally
 
