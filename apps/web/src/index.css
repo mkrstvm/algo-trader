@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* Dark theme by default (spec §8). */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: #09090b;
+  color: #e4e4e7;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
