@@ -1,0 +1,46 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+
+# Build output
+dist/
+build/
+.next/
+target/
+
+# Logs
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Local data / database dumps
+*.sqlite
+*.db
+*.dump
+data/
+
+# Tool caches and test output
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+out/
+playwright-report/
+test-results/
+test-results/
+*.tsbuildinfo
+.pnpm-store/
+
+.superpowers/

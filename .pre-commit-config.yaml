@@ -1,0 +1,50 @@
+# Local guards. CI runs the same checks (.github/workflows/ci.yml).
+repos:
+  - repo: local
+    hooks:
+      - id: no-real-data
+        name: no real data files (CLAUDE.md)
+        language: script
+        entry: scripts/check-no-real-data.sh
+        # Pattern lives in the script (shared with CI); it sees every staged path.
+
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        language: system
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        pass_filenames: false
+
+      - id: ruff
+        name: ruff check
+        language: system
+        entry: uv run --directory apps/api ruff check
+        files: '^apps/api/.*\.py$'
+        pass_filenames: false
+
+      - id: ruff-format
+        name: ruff format --check
+        language: system
+        entry: uv run --directory apps/api ruff format --check
+        files: '^apps/api/.*\.py$'
+        pass_filenames: false
+
+      - id: mypy
+        name: mypy (strict)
+        language: system
+        entry: uv run --directory apps/api mypy
+        files: '^apps/api/.*\.py$'
+        pass_filenames: false
+
+      - id: prettier
+        name: prettier --check
+        language: system
+        entry: pnpm exec prettier --check
+        files: '\.(ts|tsx|js|mjs|json|css|md|yml|yaml)$'
+        exclude: '^(docs/|pnpm-lock\.yaml$|apps/api/)'
+
+      - id: eslint
+        name: eslint
+        language: system
+        entry: pnpm lint
+        files: '\.(ts|tsx|js|mjs)$'
+        pass_filenames: false

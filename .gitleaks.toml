@@ -1,0 +1,7 @@
+title = "algo-trader gitleaks config"
+
+# Default rules only. No allowlists: dummy values in infra/.env.example
+# (dev-only-…) are not flagged by the default rules, and a path allowlist
+# would make gitleaks skip the whole file (fail-open).
+[extend]
+useDefault = true
