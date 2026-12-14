@@ -14,6 +14,9 @@ from algo_trader.config import Settings
 from algo_trader.core.plugins import DataSource
 from algo_trader.main import create_app
 
+# Tables emptied after each test that uses `db`.
+TABLES = ["daily_bars", "screen_runs", "screen_picks", "backtest_runs", "backtest_periods"]
+
 # Keep in step with infra/docker-compose.yml.
 POSTGRES_IMAGE = "postgres:19-alpine"
 
@@ -62,7 +65,7 @@ async def db(migrated_url: str) -> AsyncIterator[AsyncSession]:
         async with AsyncSession(engine, expire_on_commit=False) as session:
             yield session
         async with engine.begin() as conn:
-            await conn.execute(text("TRUNCATE daily_bars, screen_runs, screen_picks"))
+            await conn.execute(text(f"TRUNCATE {', '.join(TABLES)}"))
     finally:
         await engine.dispose()
 

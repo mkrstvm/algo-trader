@@ -17,6 +17,8 @@ from algo_trader.config import Settings, get_settings
 from algo_trader.core import registry
 from algo_trader.core.plugins import DataSource
 from algo_trader.db import CONNECT_TIMEOUT_S, get_engine, make_engine
+from algo_trader.modules.backtest.routes import router as backtest_router
+from algo_trader.modules.backtest.service import BacktestRunner
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
 from algo_trader.modules.market.routes import router as market_router
 from algo_trader.modules.screener.routes import router as screener_router
@@ -44,6 +46,11 @@ def create_app(
         app.state.refresher = MarketRefresher(
             app.state.sessionmaker, source, after_refresh=run_default_screens
         )
+        app.state.backtests = BacktestRunner(app.state.sessionmaker, source.id)
+        try:
+            await app.state.backtests.mark_interrupted()
+        except (OSError, SQLAlchemyError):
+            log.warning("startup: could not check for interrupted backtests")
         scheduler = make_scheduler(app.state.refresher) if settings.scheduler_enabled else None
         if scheduler:
             scheduler.start()
@@ -64,6 +71,7 @@ def create_app(
     app.state.settings = settings
     app.include_router(market_router)
     app.include_router(screener_router)
+    app.include_router(backtest_router)
 
     @app.get("/api/health", response_model=Health, responses={503: {"model": Health}})
     async def health(
