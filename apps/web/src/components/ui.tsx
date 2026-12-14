@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 import { changeWords, pct } from "../format";
 
@@ -36,10 +36,13 @@ export function Section({
   aside?: ReactNode;
   children: ReactNode;
 }) {
+  const id = useId();
   return (
-    <section className="space-y-3">
+    <section aria-labelledby={id} className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-rule pb-2">
-        <h2 className="font-serif text-xl">{title}</h2>
+        <h2 id={id} className="font-serif text-xl">
+          {title}
+        </h2>
         {aside ? <p className="text-sm text-mist">{aside}</p> : null}
       </div>
       {children}
@@ -110,17 +113,39 @@ export function Change({ value }: { value: number | null | undefined }) {
   );
 }
 
-/** Score 0–100 as a thin bar with the number. */
+/** Score 0–100 as a thin bar with the number. Spans, so it can sit inside a link. */
 export function ScoreBar({ score }: { score: number }) {
   const width = Math.max(0, Math.min(100, score));
   return (
-    <div className="flex items-center gap-2" aria-label={`Score ${Math.round(score)} out of 100`}>
-      <div className="h-1 w-20 overflow-hidden rounded-full bg-rule" aria-hidden="true">
-        <div className="h-full bg-marigold" style={{ width: `${width}%` }} />
-      </div>
+    <span
+      className="inline-flex items-center gap-2"
+      role="img"
+      aria-label={`Score ${Math.round(score)} out of 100`}
+    >
+      <span className="block h-1 w-20 overflow-hidden rounded-full bg-rule" aria-hidden="true">
+        <span className="block h-full bg-marigold" style={{ width: `${width}%` }} />
+      </span>
       <span className="text-xs text-mist" aria-hidden="true">
         {Math.round(score)}
       </span>
-    </div>
+    </span>
+  );
+}
+
+export const QUALITY_NOTICE =
+  "Price history alone can't tell a temporary dip from a broken business. " +
+  "Treat these as candidates to research, not buys.";
+
+/** Shown with the Quality strategy and its picks. */
+export function QualityNotice({ strategyId }: { strategyId: string }) {
+  return strategyId === "quality_discount" ? <Notice tone="warn">{QUALITY_NOTICE}</Notice> : null;
+}
+
+export function Horizon({ horizon, holdDays }: { horizon: string; holdDays: number }) {
+  return (
+    <>
+      <Tag>{horizon === "long" ? "Long term" : "Short term"}</Tag>{" "}
+      <span>holds {holdDays} trading days</span>
+    </>
   );
 }
