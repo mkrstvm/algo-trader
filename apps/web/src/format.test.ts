@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { day, dayTime, inr, pct, pctPoints, time } from "./format";
+import { day, dayTime, inr, pct, pctPoints, time, share } from "./format";
 
 describe("format", () => {
   it("formats rupees the Indian way", () => {
@@ -26,5 +26,13 @@ describe("format", () => {
   it("shows a dash for missing values", () => {
     expect(pct(null)).toBe("–");
     expect(inr(undefined)).toBe("–");
+  });
+});
+
+describe("share", () => {
+  it("is an unsigned percentage with no decimals", () => {
+    expect(share(0.4412)).toBe("44%");
+    expect(share(1)).toBe("100%");
+    expect(share(null)).toBe("–");
   });
 });

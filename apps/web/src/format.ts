@@ -47,6 +47,14 @@ export function pct(x: Num): string {
   return pct1.format(x).replace("-", MINUS);
 }
 
+const share0 = new Intl.NumberFormat("en-IN", { style: "percent", maximumFractionDigits: 0 });
+
+/** A fraction as an unsigned share: 0.4412 → 44%. For rates, not changes. */
+export function share(x: Num): string {
+  if (x == null || !Number.isFinite(x)) return DASH;
+  return share0.format(x);
+}
+
 /** A value already in percent: 17.64 → +17.6%. */
 export function pctPoints(x: Num): string {
   return x == null ? DASH : pct(x / 100);
