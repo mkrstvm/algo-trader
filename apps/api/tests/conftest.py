@@ -1,6 +1,6 @@
 """Shared fixtures: a real Postgres per test session (testcontainers)."""
 
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterator
 from typing import Any
 
 import pytest
@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from testcontainers.community.postgres import PostgresContainer
 
 from algo_trader.config import Settings
+from algo_trader.core.plugins import DataSource
 from algo_trader.main import create_app
 
 # Keep in step with infra/docker-compose.yml.
@@ -61,6 +62,24 @@ async def db(migrated_url: str) -> AsyncIterator[AsyncSession]:
         async with AsyncSession(engine, expire_on_commit=False) as session:
             yield session
         async with engine.begin() as conn:
-            await conn.execute(text("TRUNCATE daily_bars"))
+            await conn.execute(text("TRUNCATE daily_bars, screen_runs, screen_picks"))
     finally:
         await engine.dispose()
+
+
+type Factory = Callable[[DataSource], AsyncGenerator[AsyncClient]]
+
+
+@pytest.fixture
+async def market_client(db: AsyncSession, migrated_url: str) -> AsyncIterator[Factory]:
+    """Factory: an API client on the migrated database whose data source is the one given."""
+
+    async def make(source: DataSource) -> AsyncGenerator[AsyncClient]:
+        app = create_app(make_settings(database_url=migrated_url), data_source=source)
+        async with (
+            LifespanManager(app),
+            AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c,
+        ):
+            yield c
+
+    yield make

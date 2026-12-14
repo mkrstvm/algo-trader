@@ -69,3 +69,29 @@ class BlockingSource(FakeSource):
 class FailingSource(FakeSource):
     def daily_bars(self, symbols: list[str], start: date, end: date) -> pd.DataFrame:
         raise RuntimeError("Yahoo is down")
+
+
+class FrameSource:
+    """Serves a fixed bar frame (any symbols) as data source "fake"."""
+
+    id = "fake"
+    name = "Fake"
+
+    def __init__(self, bars: pd.DataFrame) -> None:
+        self.bars = bars
+
+    def daily_bars(self, symbols: list[str], start: date, end: date) -> pd.DataFrame:
+        b = self.bars
+        mask = b["symbol"].isin(symbols) & (b["date"] >= start) & (b["date"] <= end)
+        return b[mask].reset_index(drop=True)
+
+
+def nifty_market(n_symbols: int = 12) -> FrameSource:
+    """The seeded random market under real Nifty 50 symbols, plus ^NSEI."""
+    from algo_trader.modules.market import universe
+    from tests.plugins.helpers import random_universe
+
+    bars = random_universe(n_symbols=n_symbols + 1)
+    names = {f"S{i:02d}.NS": s for i, s in enumerate(universe.nifty50()[:n_symbols])}
+    names[f"S{n_symbols:02d}.NS"] = universe.BENCHMARK
+    return FrameSource(bars.assign(symbol=bars["symbol"].map(names)))

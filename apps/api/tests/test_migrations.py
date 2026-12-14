@@ -31,7 +31,7 @@ async def current_revision(pg_url: str) -> str | None:
 def test_upgrade_and_downgrade_roundtrip(pg_url: str) -> None:
     up = alembic(pg_url, "upgrade", "head")
     assert up.returncode == 0, up.stderr
-    assert asyncio.run(current_revision(pg_url)) == "0002_daily_bars"
+    assert asyncio.run(current_revision(pg_url)) == "0003_screens"
 
     down = alembic(pg_url, "downgrade", "base")
     assert down.returncode == 0, down.stderr
