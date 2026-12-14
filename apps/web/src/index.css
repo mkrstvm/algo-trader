@@ -1,12 +1,40 @@
 @import "tailwindcss";
 
-/* Dark theme by default (spec §8). */
+/* "Evening ledger": ink background, paper text, one marigold accent. System fonts only. */
+@theme {
+  --color-ink: #0f1a24;
+  --color-slate: #16232f;
+  --color-rule: #2a3a48;
+  --color-paper: #e8e4da;
+  --color-mist: #9aa8b4;
+  --color-marigold: #f2a93b;
+  --color-gain: #5cc8a1;
+  --color-loss: #f08a8a;
+  --font-sans: ui-sans-serif, -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-serif: ui-serif, "New York", Georgia, "Times New Roman", serif;
+}
+
 :root {
   color-scheme: dark;
 }
 
 body {
-  background: #09090b;
-  color: #e4e4e7;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-marigold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

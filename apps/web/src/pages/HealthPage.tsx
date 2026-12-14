@@ -17,7 +17,7 @@ export default function HealthPage() {
   } else if (!isPending) message = "Database unreachable";
 
   return (
-    <section aria-labelledby="health-title" className="space-y-3">
+    <section aria-labelledby="health-title" className="mx-auto max-w-3xl space-y-3">
       <h1 id="health-title" className="text-xl font-semibold">
         System health
       </h1>
