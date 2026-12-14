@@ -1,5 +1,11 @@
 // Made-up API responses for tests. Names and numbers are invented, not market data.
-import type { BarsOut, MarketStatus, ScreenRunOut, TodayOut } from "@algo-trader/api-client";
+import type {
+  BarsOut,
+  MarketStatus,
+  ScreenRunOut,
+  StrategyOut,
+  TodayOut,
+} from "@algo-trader/api-client";
 
 export const pullbackRun: ScreenRunOut = {
   run_id: 11,
@@ -87,3 +93,43 @@ export function barsFor(symbol: string, name: string): BarsOut {
   });
   return { symbol, name, bars };
 }
+
+export const pullbackStrategy: StrategyOut = {
+  id: "pullback_uptrend",
+  name: "Pullback in an uptrend",
+  horizon: "short",
+  hold_days: 20,
+  min_history_days: 210,
+  summary: "Strong stocks that dipped and are turning up.",
+  params_schema: {
+    title: "PullbackParams",
+    type: "object",
+    properties: {
+      sma_fast: {
+        title: "Fast average (days)",
+        type: "integer",
+        minimum: 2,
+        maximum: 100,
+        default: 50,
+      },
+      rsi_min: { title: "RSI at least", type: "number", minimum: 0, maximum: 100, default: 30 },
+      rsi_max: { title: "RSI at most", type: "number", minimum: 0, maximum: 100, default: 50 },
+      w_dip: { title: "Weight: dip depth", type: "number", minimum: 0, maximum: 1, default: 0.4 },
+    },
+  },
+  defaults: { sma_fast: 50, rsi_min: 30, rsi_max: 50, w_dip: 0.4 },
+  rules: [
+    { step: "Filter: long trend up", rule: "Close above its {sma_fast}-day average" },
+    { step: "Filter: recent dip", rule: "RSI between {rsi_min} and {rsi_max}" },
+    { step: "Score: dip depth", rule: "Weight {w_dip}" },
+  ],
+};
+
+export const qualityStrategy: StrategyOut = {
+  ...pullbackStrategy,
+  id: "quality_discount",
+  name: "Quality at a discount",
+  horizon: "long",
+  hold_days: 250,
+  summary: "Long-run growers trading well below their high.",
+};
