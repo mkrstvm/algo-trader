@@ -76,6 +76,8 @@ pnpm install
 pnpm dev                           # web on :5174, proxies /api to :8100
 pnpm lint && pnpm typecheck && pnpm test
 pnpm build
+pnpm --filter web e2e              # Playwright smoke test, iPhone viewport, API mocked
+pnpm --filter @algo-trader/api-client generate   # after changing an API route or model
 
 # Before committing
 pre-commit run --all-files

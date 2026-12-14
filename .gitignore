@@ -44,3 +44,7 @@ test-results/
 .pnpm-store/
 
 .superpowers/
+
+# Playwright output
+test-results/
+playwright-report/

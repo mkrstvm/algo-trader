@@ -24,5 +24,6 @@ Run the checks:
 ```bash
 (cd apps/api && uv sync && uv run pytest && uv run ruff check . && uv run mypy)
 pnpm lint && pnpm typecheck && pnpm test
+pnpm --filter web e2e                # smoke test in an iPhone-size Chromium
 pre-commit install && pre-commit run --all-files
 ```
