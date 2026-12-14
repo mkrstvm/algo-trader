@@ -1,8 +1,10 @@
 from datetime import UTC, date, datetime
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
+from algo_trader.modules.market.models import DailyBar
 from tests.market.conftest import small_fake
 
 
@@ -25,3 +27,32 @@ async def test_today_is_the_ist_date(db: AsyncSession) -> None:
     )
     await refresher.run()
     assert {end for _, _, end in fake.calls} == {date(2026, 12, 14)}
+
+
+async def test_refresh_runs_hook_after_bars_are_saved(db: AsyncSession) -> None:
+    seen: list[tuple[int, str]] = []
+
+    async def hook(sessions: async_sessionmaker[AsyncSession], source_id: str) -> None:
+        async with sessions() as s:
+            rows = (await s.execute(select(func.count()).select_from(DailyBar))).scalar_one()
+        seen.append((rows, source_id))
+
+    refresher = MarketRefresher(async_sessionmaker(db.bind), small_fake(), after_refresh=hook)
+    await refresher.run()
+    assert len(seen) == 1
+    assert seen[0][0] > 0
+    assert seen[0][1] == "fake"
+
+
+async def test_hook_failure_is_recorded(db: AsyncSession) -> None:
+    async def hook(sessions: async_sessionmaker[AsyncSession], source_id: str) -> None:
+        raise RuntimeError("boom")
+
+    refresher = MarketRefresher(async_sessionmaker(db.bind), small_fake(), after_refresh=hook)
+    result = await refresher.run()
+    assert refresher.last is not None
+    assert refresher.last.result == result
+    assert refresher.last.error == "Screens failed: RuntimeError: boom"
+    assert not refresher.running
+    rows = (await db.execute(select(func.count()).select_from(DailyBar))).scalar_one()
+    assert rows > 0

@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from algo_trader.core import registry
 from algo_trader.core.plugins import Strategy
@@ -180,3 +180,13 @@ async def today(session: AsyncSession, source_id: str) -> TodayOut | None:
             else await run_screen(session, strategy, strategy.params(), as_of, source_id)
         )
     return TodayOut(as_of=as_of, data_source=source_id, screens=screens)
+
+
+async def run_default_screens(sessions: async_sessionmaker[AsyncSession], source_id: str) -> None:
+    """Every strategy, default params, the latest cached day. The refresh job calls this."""
+    async with sessions() as session:
+        as_of = await latest_date(session, source_id)
+        if as_of is None:
+            return
+        for strategy in registry.strategies().values():
+            await run_screen(session, strategy, strategy.params(), as_of, source_id)

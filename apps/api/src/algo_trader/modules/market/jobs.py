@@ -5,7 +5,7 @@ The api runs as one process (Dockerfile), so one MarketRefresher guards against 
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
@@ -35,6 +35,10 @@ class RefreshStatus:
     error: str | None = None
 
 
+# Runs after each successful refresh (main.py: both screens with default params).
+type AfterRefresh = Callable[[async_sessionmaker[AsyncSession], str], Awaitable[None]]
+
+
 def market_symbols() -> list[str]:
     return [*universe.nifty50(), universe.BENCHMARK]
 
@@ -46,7 +50,9 @@ class MarketRefresher:
         source: DataSource,
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        after_refresh: AfterRefresh | None = None,
     ) -> None:
+        self.after_refresh = after_refresh
         self.sessionmaker = sessionmaker
         self.source = source
         self.clock = clock
@@ -97,6 +103,13 @@ class MarketRefresher:
             async with self.sessionmaker() as session:
                 result = await refresh(session, self.source, market_symbols(), day)
             status.result = result
+            if self.after_refresh is not None:
+                try:
+                    await self.after_refresh(self.sessionmaker, self.source.id)
+                except Exception as e:
+                    # The bars are saved; only the screens failed. Show it in the status.
+                    status.error = f"Screens failed: {type(e).__name__}: {e}"
+                    log.exception("screens after refresh failed")
             log.info(
                 "market refresh: %d rows, %d reloaded, failed: %s",
                 result.rows_written,

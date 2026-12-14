@@ -5,8 +5,11 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from algo_trader.core.plugins import DataSource
+from algo_trader.modules.screener.models import ScreenRun
 from tests.conftest import Factory
 from tests.market.fakes import nifty_market
 
@@ -162,3 +165,9 @@ async def test_strategies_lists_params_schema(client: AsyncClient) -> None:
     assert short["params_schema"]["properties"]["rsi_max"]["title"] == "RSI at most"
     assert long["id"] == "quality_discount"
     assert long["summary"].endswith("not buys.")
+
+
+async def test_refresh_runs_both_default_screens(market_client: Factory, db: AsyncSession) -> None:
+    async with seeded(market_client):
+        runs = (await db.execute(select(ScreenRun.strategy_id).order_by(ScreenRun.id))).all()
+    assert [r[0] for r in runs] == ["pullback_uptrend", "quality_discount"]

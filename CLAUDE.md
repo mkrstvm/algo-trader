@@ -59,6 +59,12 @@ curl -X POST localhost:8100/api/market/refresh
 curl -s localhost:8100/api/market/status
 ALGO_TRADER_NETWORK_TESTS=1 uv run pytest -m network   # the one test that calls Yahoo
 
+# Screener (M2): today's top 5 per strategy (runs them if the refresh job hasn't yet)
+curl -s localhost:8100/api/screens/today
+curl -s localhost:8100/api/strategies          # params schema and defaults per strategy
+curl -s -X POST localhost:8100/api/screens/run -H 'content-type: application/json' \
+  -d '{"strategy_id": "quality_discount", "params": {"min_cagr_pct": 15}}'
+
 # TypeScript (from repo root)
 pnpm install
 pnpm dev                           # web on :5174, proxies /api to :8100

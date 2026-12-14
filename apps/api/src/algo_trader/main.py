@@ -20,6 +20,7 @@ from algo_trader.db import CONNECT_TIMEOUT_S, get_engine, make_engine
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
 from algo_trader.modules.market.routes import router as market_router
 from algo_trader.modules.screener.routes import router as screener_router
+from algo_trader.modules.screener.service import run_default_screens
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +41,9 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.engine = make_engine(str(settings.database_url))
         app.state.sessionmaker = async_sessionmaker(app.state.engine, expire_on_commit=False)
-        app.state.refresher = MarketRefresher(app.state.sessionmaker, source)
+        app.state.refresher = MarketRefresher(
+            app.state.sessionmaker, source, after_refresh=run_default_screens
+        )
         scheduler = make_scheduler(app.state.refresher) if settings.scheduler_enabled else None
         if scheduler:
             scheduler.start()
