@@ -47,6 +47,29 @@ class QualityDiscount:
         "a broken business: treat these as candidates to research, not buys."
     )
     params = QualityParams
+    # (step, rule) for the UI's rules table; {name} is filled from the params (spec §6.2).
+    rules = (
+        (
+            "Filter: track record",
+            "At least {track_years} years of data, growing at least {min_cagr_pct}% a year",
+        ),
+        (
+            "Filter: discount",
+            "Close at most {max_price_vs_high_pct}% of its {high_window}-day high",
+        ),
+        (
+            "Guard: not a falling knife",
+            "Return over the last {drop_window} days above −{max_drop_3m_pct}%, and close at "
+            "least {min_above_low_pct}% above its {low_window}-day low",
+        ),
+        ("Score: discount", "Weight {w_discount}: 1 − close ÷ {high_window}-day high"),
+        ("Score: growth", "Weight {w_growth}: growth a year over {track_years} years (CAGR)"),
+        (
+            "Score: steadiness",
+            "Weight {w_steady}: lower volatility over {vol_window} days ranks higher",
+        ),
+        ("Hold", "250 trading days (about 1 year)"),
+    )
     hold_days = 250
     min_history_days = 1260
 

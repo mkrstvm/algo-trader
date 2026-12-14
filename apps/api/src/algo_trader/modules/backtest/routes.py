@@ -32,7 +32,7 @@ class StartRequest(BaseModel):
     end: date | None = None
 
 
-class Started(BaseModel):
+class BacktestStarted(BaseModel):
     id: int
     status: Status
 
@@ -105,10 +105,10 @@ def _item(run: BacktestRun) -> dict[str, Any]:
 @router.post(
     "/backtests",
     status_code=202,
-    response_model=Started,
+    response_model=BacktestStarted,
     responses={404: {"description": "Unknown strategy"}, 409: {"description": "Busy or no data"}},
 )
-async def start_backtest(request: Request, body: StartRequest) -> Started:
+async def start_backtest(request: Request, body: StartRequest) -> BacktestStarted:
     try:
         strategy = registry.strategy(body.strategy_id)
     except KeyError:
@@ -131,7 +131,7 @@ async def start_backtest(request: Request, body: StartRequest) -> Started:
         run_id = await runner.start(strategy, params, start, end)
     except BacktestBusy:
         raise HTTPException(409, "A backtest is already running") from None
-    return Started(id=run_id, status="running")
+    return BacktestStarted(id=run_id, status="running")
 
 
 @router.get("/backtests", response_model=list[RunListItem])

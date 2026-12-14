@@ -1,3 +1,5 @@
 docs/
 pnpm-lock.yaml
 apps/api/
+packages/api-client/openapi.json
+packages/api-client/src/schema.ts

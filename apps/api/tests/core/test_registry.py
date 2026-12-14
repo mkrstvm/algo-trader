@@ -39,3 +39,11 @@ def test_strategies_are_registered() -> None:
 
 def test_no_brokers_yet() -> None:
     assert registry.brokers() == {}
+
+
+def test_rule_templates_fill_with_defaults() -> None:
+    for s in registry.strategies().values():
+        values = s.params().model_dump()
+        assert s.rules, s.id
+        for step, rule in s.rules:
+            assert step and rule.format(**values)

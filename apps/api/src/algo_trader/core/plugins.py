@@ -4,6 +4,7 @@ Adding a plugin means writing one file under `algo_trader.plugins` and adding on
 `algo_trader.core.registry`.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import ClassVar, Literal, Protocol
@@ -53,6 +54,11 @@ class Strategy(Protocol):
     @property
     def params(self) -> type[BaseModel]:
         """Defaults, bounds and labels: the UI builds its form from it."""
+        ...
+
+    @property
+    def rules(self) -> Sequence[tuple[str, str]]:
+        """(step, rule) rows for the UI's rules table; {param} placeholders get the values."""
         ...
 
     @property

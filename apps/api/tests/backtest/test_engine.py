@@ -25,6 +25,7 @@ class FixedStrategy:
     horizon: Literal["short"] = "short"
     summary = "test"
     params = NoParams
+    rules = (("Pick", "fixed symbols"),)
     min_history_days = 1
 
     def __init__(self, choose: Callable[[date], list[str]], hold_days: int = 3) -> None:

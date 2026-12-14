@@ -1,20 +1,22 @@
 """Market data API: refresh now, cache status, and the plugin list."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request
+import pandas as pd
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
+from algo_trader.core import indicators as ind
 from algo_trader.core import registry
 from algo_trader.modules.market import universe
 from algo_trader.modules.market.jobs import MarketRefresher, RefreshBusy
-from algo_trader.modules.market.service import coverage
+from algo_trader.modules.market.service import coverage, load_bars
 
 router = APIRouter(prefix="/api")
 
 
-class Started(BaseModel):
+class RefreshStarted(BaseModel):
     status: Literal["started"] = "started"
 
 
@@ -48,6 +50,20 @@ class MarketStatus(BaseModel):
     symbols: list[SymbolOut]
 
 
+class BarOut(BaseModel):
+    date: date
+    close: float
+    adj_close: float
+    sma50: float | None
+    sma200: float | None
+
+
+class BarsOut(BaseModel):
+    symbol: str
+    name: str
+    bars: list[BarOut]
+
+
 class PluginOut(BaseModel):
     id: str
     name: str
@@ -67,15 +83,15 @@ def _refresher(request: Request) -> MarketRefresher:
 @router.post(
     "/market/refresh",
     status_code=202,
-    response_model=Started,
+    response_model=RefreshStarted,
     responses={409: {"description": "A refresh is already running"}},
 )
-async def refresh_now(request: Request) -> Started:
+async def refresh_now(request: Request) -> RefreshStarted:
     try:
         _refresher(request).start()
     except RefreshBusy:
         raise HTTPException(409, "A refresh is already running") from None
-    return Started()
+    return RefreshStarted()
 
 
 @router.get("/market/status", response_model=MarketStatus)
@@ -118,4 +134,52 @@ async def plugins() -> Plugins:
         data_sources=out(dict(registry.data_sources())),
         strategies=out(dict(registry.strategies())),
         brokers=out(dict(registry.brokers())),
+    )
+
+
+# Calendar days before the window, so the 200-day average is ready on the window's first day.
+SMA_WARMUP_DAYS = 300
+
+
+@router.get(
+    "/market/bars/{symbol}",
+    response_model=BarsOut,
+    responses={404: {"description": "Symbol not in the cache"}},
+)
+async def market_bars(
+    request: Request, symbol: str, days: int = Query(365, ge=30, le=3650)
+) -> BarsOut:
+    """Daily bars for a chart: close, adjusted close, and 50/200-day averages (adjusted)."""
+    refresher = _refresher(request)
+    async with refresher.sessionmaker() as session:
+        bars = await load_bars(
+            session,
+            refresher.source.id,
+            [symbol],
+            date.today() - timedelta(days=days + SMA_WARMUP_DAYS + 30),
+            date.max,
+        )
+    if bars.empty:
+        raise HTTPException(404, f"No bars for {symbol}")
+    px = bars["adj_close"]
+    bars = bars.assign(sma50=ind.sma(px, 50), sma200=ind.sma(px, 200))
+    last: date = bars["date"].iloc[-1]
+    window = bars[bars["date"] > last - timedelta(days=days)]
+
+    def opt(v: float) -> float | None:
+        return None if pd.isna(v) else float(v)
+
+    return BarsOut(
+        symbol=symbol,
+        name=universe.names().get(symbol, symbol),
+        bars=[
+            BarOut(
+                date=r["date"],
+                close=float(r["close"]),
+                adj_close=float(r["adj_close"]),
+                sma50=opt(r["sma50"]),
+                sma200=opt(r["sma200"]),
+            )
+            for r in window.to_dict("records")
+        ],
     )

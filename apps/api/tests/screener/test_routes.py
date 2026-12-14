@@ -144,3 +144,16 @@ async def test_refresh_runs_both_default_screens(market_client: Factory, db: Asy
     async with seeded(market_client):
         runs = (await db.execute(select(ScreenRun.strategy_id).order_by(ScreenRun.id))).all()
     assert [r[0] for r in runs] == ["pullback_uptrend", "quality_discount"]
+
+
+async def test_strategies_include_rules(client: AsyncClient) -> None:
+    [short, long] = (await client.get("/api/strategies")).json()
+    assert {
+        "step": "Filter: recent dip",
+        "rule": "RSI({rsi_period}) between {rsi_min} and {rsi_max}",
+    } in short["rules"]
+    assert [r["step"] for r in long["rules"]][:3] == [
+        "Filter: track record",
+        "Filter: discount",
+        "Guard: not a falling knife",
+    ]

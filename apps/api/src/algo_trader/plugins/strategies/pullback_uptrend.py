@@ -44,6 +44,23 @@ class PullbackUptrend:
         "starting to turn back up. The idea is to buy strength while it is briefly on sale."
     )
     params = PullbackParams
+    # (step, rule) for the UI's rules table; {name} is filled from the params (spec §6.1).
+    rules = (
+        (
+            "Filter: long trend up",
+            "Close above its {sma_slow}-day average, and the {sma_fast}-day average above "
+            "the {sma_slow}-day average",
+        ),
+        ("Filter: recent dip", "RSI({rsi_period}) between {rsi_min} and {rsi_max}"),
+        ("Filter: not collapsing", "Close at most {max_dip_pct}% below its {high_window}-day high"),
+        (
+            "Score: dip depth",
+            "Weight {w_dip}: 1 − close ÷ {high_window}-day high (deeper is better)",
+        ),
+        ("Score: trend strength", "Weight {w_trend}: {sma_fast}-day ÷ {sma_slow}-day average − 1"),
+        ("Score: bounce", "Weight {w_turn}: close ÷ lowest low of the last {turn_window} days − 1"),
+        ("Hold", "20 trading days (about 4 weeks)"),
+    )
     hold_days = 20
     min_history_days = 210
 

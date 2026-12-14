@@ -7,7 +7,7 @@ from httpx import AsyncClient
 
 from algo_trader.core.plugins import DataSource
 from tests.market.conftest import ALL_SYMBOLS, Factory, small_fake
-from tests.market.fakes import BlockingSource, FailingSource
+from tests.market.fakes import BlockingSource, FailingSource, FakeSource
 
 
 async def wait_idle(c: AsyncClient) -> dict[str, Any]:
@@ -77,3 +77,24 @@ async def test_plugins_lists_yahoo(client: AsyncClient) -> None:
         ],
         "brokers": [],
     }
+
+
+async def test_bars_with_moving_averages(market_client: Factory) -> None:
+    source = FakeSource(ALL_SYMBOLS, history_days=600)
+    async with client_for(market_client, source) as c:
+        await c.post("/api/market/refresh")
+        await wait_idle(c)
+        r = await c.get("/api/market/bars/RELIANCE.NS", params={"days": 365})
+        missing = await c.get("/api/market/bars/NOPE.NS")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["symbol"] == "RELIANCE.NS"
+    assert body["name"] == "Reliance Industries Ltd."
+    bars = body["bars"]
+    assert set(bars[0]) == {"date", "close", "adj_close", "sma50", "sma200"}
+    assert bars[-1]["date"] == "2026-12-11"
+    assert bars[0]["date"] >= "2025-12-11"
+    assert bars[0]["sma200"] is None  # under 200 bars of history before it
+    assert bars[-1]["sma200"] is not None
+    assert bars[-1]["sma50"] is not None
+    assert missing.status_code == 404

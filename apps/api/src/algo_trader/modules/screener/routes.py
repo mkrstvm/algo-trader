@@ -23,6 +23,11 @@ class RunRequest(BaseModel):
     as_of: date | None = None
 
 
+class RuleOut(BaseModel):
+    step: str
+    rule: str  # {param} placeholders: the UI fills them with the form's values
+
+
 class StrategyOut(BaseModel):
     id: str
     name: str
@@ -32,6 +37,7 @@ class StrategyOut(BaseModel):
     min_history_days: int
     params_schema: dict[str, Any]
     defaults: dict[str, Any]
+    rules: list[RuleOut]
 
 
 def _sessions(request: Request) -> async_sessionmaker[AsyncSession]:
@@ -100,6 +106,7 @@ async def strategies() -> list[StrategyOut]:
             min_history_days=s.min_history_days,
             params_schema=s.params.model_json_schema(),
             defaults=s.params().model_dump(mode="json"),
+            rules=[RuleOut(step=step, rule=rule) for step, rule in s.rules],
         )
         for s in registry.strategies().values()
     ]
