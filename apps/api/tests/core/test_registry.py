@@ -32,7 +32,9 @@ def test_unknown_data_source_raises_keyerror() -> None:
 
 def test_strategies_are_registered() -> None:
     assert "pullback_uptrend" in registry.strategies()
+    assert list(registry.strategies()) == ["pullback_uptrend", "quality_discount"]
     assert registry.strategy("pullback_uptrend").horizon == "short"
+    assert registry.strategy("quality_discount").horizon == "long"
 
 
 def test_no_brokers_yet() -> None:

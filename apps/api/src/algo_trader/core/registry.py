@@ -7,6 +7,7 @@ from typing import Protocol
 from algo_trader.core.plugins import Broker, DataSource, Strategy
 from algo_trader.plugins.data.yahoo import YahooDataSource
 from algo_trader.plugins.strategies.pullback_uptrend import PullbackUptrend
+from algo_trader.plugins.strategies.quality_discount import QualityDiscount
 
 DEFAULT_DATA_SOURCE = "yahoo"
 
@@ -32,7 +33,7 @@ def data_sources() -> dict[str, DataSource]:
 
 @cache
 def strategies() -> dict[str, Strategy]:
-    return build([PullbackUptrend()])
+    return build([PullbackUptrend(), QualityDiscount()])
 
 
 @cache
