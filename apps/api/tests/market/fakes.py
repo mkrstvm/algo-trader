@@ -15,7 +15,7 @@ class FakeSource:
     id = "fake"
     name = "Fake"
 
-    def __init__(self, symbols: list[str], until: date = TODAY, history_days: int = 3000) -> None:
+    def __init__(self, symbols: list[str], until: date = TODAY, history_days: int = 4000) -> None:
         self.until = until
         self.adj_factor = 1.0
         self.calls: list[tuple[list[str], date, date]] = []

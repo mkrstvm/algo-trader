@@ -17,10 +17,10 @@ async def count(db: AsyncSession, symbol: str | None = None) -> int:
     return int((await db.execute(q)).scalar_one())
 
 
-async def test_first_refresh_loads_six_years(db: AsyncSession) -> None:
+async def test_first_refresh_loads_ten_years(db: AsyncSession) -> None:
     fake = FakeSource(["AAA.NS"])
     result = await service.refresh(db, fake, ["AAA.NS"], TODAY)
-    start = TODAY - timedelta(days=6 * 365)
+    start = TODAY - timedelta(days=10 * 365)
     assert fake.calls == [(["AAA.NS"], start, TODAY)]
     assert await count(db) == fake.expected_rows("AAA.NS", start, TODAY)
     assert result.symbols_updated == ["AAA.NS"]
@@ -120,3 +120,37 @@ async def test_coverage(db: AsyncSession) -> None:
     assert cov.symbol == "AAA.NS"
     assert cov.last_date == TODAY
     assert cov.rows == await count(db)
+
+
+async def test_six_year_cache_is_backfilled(db: AsyncSession) -> None:
+    fake = FakeSource(["AAA.NS"], history_days=4000)
+    six_years = TODAY - timedelta(days=6 * 365)
+    fake.bars = fake.bars[fake.bars["date"] >= six_years]
+    await service.refresh(db, fake, ["AAA.NS"], TODAY)  # caches what exists: 6 years
+    first = min(fake.bars["date"])
+    fake.bars = FakeSource(["AAA.NS"], history_days=4000).bars  # older data now available
+    fake.calls.clear()
+    result = await service.refresh(db, fake, ["AAA.NS"], TODAY)
+    ten_years = TODAY - timedelta(days=10 * 365)
+    assert (["AAA.NS"], ten_years, first - timedelta(days=1)) in fake.calls
+    assert result.symbols_backfilled == ["AAA.NS"]
+    assert await count(db) == fake.expected_rows("AAA.NS", ten_years, TODAY)
+
+
+async def test_backfill_not_repeated_when_history_is_full(db: AsyncSession) -> None:
+    fake = FakeSource(["AAA.NS"], history_days=4000)
+    await service.refresh(db, fake, ["AAA.NS"], TODAY)
+    fake.calls.clear()
+    result = await service.refresh(db, fake, ["AAA.NS"], TODAY)
+    assert len(fake.calls) == 1  # just the overlap-day call
+    assert result.symbols_backfilled == []
+
+
+async def test_young_listing_is_not_an_error(db: AsyncSession) -> None:
+    fake = FakeSource(["NEW.NS"], history_days=300)  # listed under a year ago
+    await service.refresh(db, fake, ["NEW.NS"], TODAY)
+    before = await count(db)
+    result = await service.refresh(db, fake, ["NEW.NS"], TODAY)
+    assert result.symbols_failed == []
+    assert result.symbols_backfilled == []
+    assert await count(db) == before

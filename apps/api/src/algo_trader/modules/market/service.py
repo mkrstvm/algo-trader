@@ -1,9 +1,11 @@
 """Price cache refresh and reads (spec §5.2).
 
-The first refresh of a symbol loads HISTORY_YEARS of bars. Later refreshes fetch from the last
-stored day (inclusive, so a bar stored mid-session is replaced by the final one). If that
-overlap day's adj_close/close ratio has changed, a dividend or split has re-based the whole
-adjusted history, so the symbol's full history is reloaded.
+The first refresh of a symbol loads HISTORY_YEARS of bars. A symbol cached with less (the
+cache held 6 years before M3) is backfilled down to HISTORY_YEARS; a young listing just gets
+nothing. Later refreshes fetch from the last stored day (inclusive, so a bar stored
+mid-session is replaced by the final one). If that overlap day's adj_close/close ratio has
+changed, a dividend or split has re-based the whole adjusted history, so the symbol's full
+history is reloaded.
 """
 
 import asyncio
@@ -19,8 +21,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from algo_trader.core.plugins import BAR_COLUMNS, PRICE_COLUMNS, DataSource
 from algo_trader.modules.market.models import DailyBar
 
-HISTORY_YEARS = 6
+HISTORY_YEARS = 10
 HISTORY_DAYS = HISTORY_YEARS * 365
+# A first cached bar within this many days of the target start counts as full history.
+BACKFILL_GRACE = timedelta(days=10)
 # Relative change in adj_close/close that counts as a re-basing. Dividends and splits move it
 # by far more; Yahoo's float noise stays far below.
 REBASE_TOLERANCE = 1e-4
@@ -32,6 +36,7 @@ class RefreshResult:
     symbols_updated: list[str] = field(default_factory=list)
     symbols_reloaded: list[str] = field(default_factory=list)
     symbols_failed: list[str] = field(default_factory=list)
+    symbols_backfilled: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -66,11 +71,14 @@ async def refresh(
 ) -> RefreshResult:
     first_start = today - timedelta(days=HISTORY_DAYS)
     rows = await session.execute(
-        select(DailyBar.symbol, func.max(DailyBar.date))
+        select(DailyBar.symbol, func.min(DailyBar.date), func.max(DailyBar.date))
         .where(DailyBar.source == source.id, DailyBar.symbol.in_(symbols))
         .group_by(DailyBar.symbol)
     )
-    last: dict[str, date] = {s: d for s, d in rows.all()}
+    first: dict[str, date] = {}
+    last: dict[str, date] = {}
+    for s, lo, hi in rows.all():
+        first[s], last[s] = lo, hi
 
     # One call per distinct start date.
     groups: dict[date, list[str]] = defaultdict(list)
@@ -79,6 +87,19 @@ async def refresh(
     fetched = _concat(
         [await _fetch(source, syms, start, today) for start, syms in sorted(groups.items())]
     )
+
+    # Backfill symbols cached with less than HISTORY_YEARS (one call per first date).
+    short: dict[date, list[str]] = defaultdict(list)
+    for s, lo in first.items():
+        if lo > first_start + BACKFILL_GRACE:
+            short[lo].append(s)
+    older = _concat(
+        [
+            await _fetch(source, syms, first_start, lo - timedelta(days=1))
+            for lo, syms in sorted(short.items())
+        ]
+    )
+    backfilled = sorted(set(older["symbol"]))
 
     # Dividend / split check on the overlap day.
     stored: dict[str, tuple[float, float]] = {}
@@ -107,6 +128,9 @@ async def refresh(
             )
             fetched = _concat([fetched[~fetched["symbol"].isin(reloaded)], full])
 
+    if backfilled:
+        fetched = _concat([fetched, older[~older["symbol"].isin(reloaded)]])
+
     records = [
         {
             "source": source.id,
@@ -132,6 +156,7 @@ async def refresh(
         symbols_updated=[s for s in symbols if s in got],
         symbols_reloaded=reloaded,
         symbols_failed=[s for s in symbols if s not in got and s not in last],
+        symbols_backfilled=[s for s in backfilled if s not in reloaded],
     )
 
 
