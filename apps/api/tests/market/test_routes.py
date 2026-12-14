@@ -70,6 +70,6 @@ async def test_plugins_lists_yahoo(client: AsyncClient) -> None:
     assert r.status_code == 200
     assert r.json() == {
         "data_sources": [{"id": "yahoo", "name": "Yahoo Finance"}],
-        "strategies": [],
+        "strategies": [{"id": "pullback_uptrend", "name": "Pullback in an uptrend"}],
         "brokers": [],
     }

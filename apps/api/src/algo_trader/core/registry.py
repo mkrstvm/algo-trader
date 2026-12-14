@@ -6,6 +6,7 @@ from typing import Protocol
 
 from algo_trader.core.plugins import Broker, DataSource, Strategy
 from algo_trader.plugins.data.yahoo import YahooDataSource
+from algo_trader.plugins.strategies.pullback_uptrend import PullbackUptrend
 
 DEFAULT_DATA_SOURCE = "yahoo"
 
@@ -31,7 +32,7 @@ def data_sources() -> dict[str, DataSource]:
 
 @cache
 def strategies() -> dict[str, Strategy]:
-    return build([])  # M2: pullback_uptrend, quality_discount
+    return build([PullbackUptrend()])
 
 
 @cache
@@ -44,3 +45,10 @@ def data_source(source_id: str) -> DataSource:
         return data_sources()[source_id]
     except KeyError:
         raise KeyError(f"unknown data source: {source_id}") from None
+
+
+def strategy(strategy_id: str) -> Strategy:
+    try:
+        return strategies()[strategy_id]
+    except KeyError:
+        raise KeyError(f"unknown strategy: {strategy_id}") from None

@@ -38,13 +38,32 @@ class Pick:
 
 
 class Strategy(Protocol):
-    id: str
-    name: str
-    horizon: Literal["short", "long"]
-    summary: str  # one paragraph, shown in the UI
-    params: type[BaseModel]  # defaults, bounds and labels: the UI builds its form from it
-    hold_days: int  # trading days a pick is held in the backtest
-    min_history_days: int
+    # Read-only, so a plugin's plain class attributes (with narrower types) satisfy it.
+    @property
+    def id(self) -> str: ...
+    @property
+    def name(self) -> str: ...
+    @property
+    def horizon(self) -> Literal["short", "long"]: ...
+    @property
+    def summary(self) -> str:
+        """One paragraph, shown in the UI."""
+        ...
+
+    @property
+    def params(self) -> type[BaseModel]:
+        """Defaults, bounds and labels: the UI builds its form from it."""
+        ...
+
+    @property
+    def hold_days(self) -> int:
+        """Trading days a pick is held in the backtest."""
+        ...
+
+    @property
+    def min_history_days(self) -> int:
+        """Trading days of history rank() needs before as_of."""
+        ...
 
     def rank(self, bars: pd.DataFrame, as_of: date, p: BaseModel) -> list[Pick]:
         """Ranked picks for `as_of`. Must use only bars with date <= as_of."""
