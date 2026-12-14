@@ -65,6 +65,12 @@ curl -s localhost:8100/api/strategies          # params schema and defaults per 
 curl -s -X POST localhost:8100/api/screens/run -H 'content-type: application/json' \
   -d '{"strategy_id": "quality_discount", "params": {"min_cagr_pct": 15}}'
 
+# Backtests (M3): start one (runs in the background), then poll it
+curl -s -X POST localhost:8100/api/backtests -H 'content-type: application/json' \
+  -d '{"strategy_id": "pullback_uptrend"}'          # optional: params, start, end
+curl -s localhost:8100/api/backtests                 # newest first, with a headline
+curl -s localhost:8100/api/backtests/1               # status, summary, curve, periods, caveats
+
 # TypeScript (from repo root)
 pnpm install
 pnpm dev                           # web on :5174, proxies /api to :8100
@@ -88,6 +94,7 @@ pre-commit run --all-files
 ### Strategies and data
 
 - **Every pick has a reason**, in numbers and in words. A pick without `reasons` is a bug.
+- **Backtests**: entry at the rebalance day's adjusted close, exit `hold_days` trading days later (the `^NSEI` calendar). Open periods (exit after the data) and cash periods (no picks) are left out of the averages.
 - **No look-ahead.** Every calculation for date _D_ uses only bars with `date <= D`. Each strategy has a test that hides every bar after `as_of` and gets the same result.
 - If fewer than 5 stocks pass a screen, show fewer and say so. Never pad the list.
 - Prices are floats (`double precision`) for analysis in Phase 0. From Phase 1, when orders and P&L arrive, money is `Decimal` / paise, never floats.

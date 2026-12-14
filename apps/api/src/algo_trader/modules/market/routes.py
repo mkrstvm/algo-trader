@@ -23,6 +23,7 @@ class RefreshResultOut(BaseModel):
     symbols_updated: list[str]
     symbols_reloaded: list[str]
     symbols_failed: list[str]
+    symbols_backfilled: list[str]
 
 
 class RefreshStatusOut(BaseModel):

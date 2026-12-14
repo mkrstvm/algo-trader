@@ -39,6 +39,7 @@ async def test_refresh_starts_and_status_reports_symbols(market_client: Factory)
     assert len(body["symbols"]) == len(ALL_SYMBOLS) == 51
     assert body["last"]["error"] is None
     assert body["last"]["result"]["symbols_failed"] == []
+    assert body["last"]["result"]["symbols_backfilled"] == []
     first = body["symbols"][0]
     assert set(first) == {"symbol", "name", "first_date", "last_date", "rows"}
 
