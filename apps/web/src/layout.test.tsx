@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createAppRouter } from "./router";
 
 describe("layout", () => {
-  it("has four tabs, marks the current one, and shows the disclaimer", async () => {
+  it("has five tabs, marks the current one, and shows the disclaimer", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise(() => {})),
@@ -23,6 +23,7 @@ describe("layout", () => {
       "Today",
       "Strategies",
       "Backtests",
+      "Day trader",
       "Plugins",
     ]);
     expect(within(nav).getByRole("link", { name: "Plugins" })).toHaveAttribute(

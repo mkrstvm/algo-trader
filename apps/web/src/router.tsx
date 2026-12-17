@@ -8,6 +8,10 @@ import {
 import { Layout } from "./layout";
 import BacktestsPage from "./pages/BacktestsPage";
 import BacktestPage from "./pages/BacktestPage";
+import DayTraderAccountPage from "./pages/DayTraderAccountPage";
+import DayTraderPage from "./pages/DayTraderPage";
+import DayTraderRunPage from "./pages/DayTraderRunPage";
+import DayTraderSkillPage from "./pages/DayTraderSkillPage";
 import HealthPage from "./pages/HealthPage";
 import PickPage from "./pages/PickPage";
 import PluginsPage from "./pages/PluginsPage";
@@ -37,6 +41,22 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/backtests/$backtestId",
     component: BacktestPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/daytrader", component: DayTraderPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/daytrader/account",
+    component: DayTraderAccountPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/daytrader/runs/$runId",
+    component: DayTraderRunPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/daytrader/$skillId",
+    component: DayTraderSkillPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/plugins", component: PluginsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/health", component: HealthPage }),

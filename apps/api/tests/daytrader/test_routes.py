@@ -73,7 +73,9 @@ async def test_skills_list_has_eleven_with_schemas(client: AsyncClient) -> None:
     assert daily["inputs_schema"]["properties"]["show"]["maximum"] == 100
     assert daily["defaults"] == {"show": 25}
     entry_check = skills[2]["actions"][0]
-    assert entry_check["defaults"] == {}  # symbol is required
+    assert entry_check["defaults"] == {"setup": "orb", "level": None}  # symbol has none
+    approve = next(a for a in skills[7]["actions"] if a["id"] == "approve")
+    assert approve["defaults"] == {"index": 1}
 
 
 async def test_run_then_poll_done(client: AsyncClient) -> None:

@@ -4,6 +4,7 @@ const TABS = [
   { label: "Today", to: "/" },
   { label: "Strategies", to: "/strategies" },
   { label: "Backtests", to: "/backtests" },
+  { label: "Day trader", to: "/daytrader" },
   { label: "Plugins", to: "/plugins" },
 ] as const;
 
@@ -15,7 +16,7 @@ export function Layout() {
         className="fixed inset-x-0 bottom-0 z-10 border-t border-rule bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:static md:w-52 md:shrink-0 md:border-t-0 md:border-r md:bg-ink md:pb-0"
       >
         <p className="hidden px-5 pt-6 pb-4 font-serif text-lg md:block">Algo Trader</p>
-        <ul className="grid grid-cols-4 md:grid-cols-1 md:gap-1 md:px-3">
+        <ul className="grid grid-cols-5 md:grid-cols-1 md:gap-1 md:px-3">
           {TABS.map((tab) => (
             <li key={tab.to}>
               <Link

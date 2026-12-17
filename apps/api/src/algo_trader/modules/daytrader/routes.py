@@ -139,10 +139,15 @@ def _summary(run: DayTraderRun) -> DayTraderRunSummary:
 
 
 def _defaults(action: Action) -> dict[str, Any]:
-    try:
-        return action.inputs.model_validate({}).model_dump(mode="json")
-    except ValidationError:
-        return {}
+    """Each field's default (JSON); a required field has none and is left out."""
+    defaults: dict[str, Any] = jsonable_encoder(
+        {
+            name: f.get_default(call_default_factory=True)
+            for name, f in action.inputs.model_fields.items()
+            if not f.is_required()
+        }
+    )
+    return defaults
 
 
 def _skill_out(skill: Skill, last: DayTraderRun | None) -> DayTraderSkillOut:
