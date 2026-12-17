@@ -15,7 +15,14 @@ from algo_trader.core.plugins import DataSource
 from algo_trader.main import create_app
 
 # Tables emptied after each test that uses `db`.
-TABLES = ["daily_bars", "screen_runs", "screen_picks", "backtest_runs", "backtest_periods"]
+TABLES = [
+    "daily_bars",
+    "screen_runs",
+    "screen_picks",
+    "backtest_runs",
+    "backtest_periods",
+    "daytrader_runs",
+]
 
 # Keep in step with infra/docker-compose.yml.
 POSTGRES_IMAGE = "postgres:19-alpine"

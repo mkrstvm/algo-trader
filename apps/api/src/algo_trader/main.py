@@ -19,6 +19,7 @@ from algo_trader.core.plugins import DataSource
 from algo_trader.db import CONNECT_TIMEOUT_S, get_engine, make_engine
 from algo_trader.modules.backtest.routes import router as backtest_router
 from algo_trader.modules.backtest.service import BacktestRunner
+from algo_trader.modules.daytrader.runner import DayTraderRunner
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
 from algo_trader.modules.market.routes import router as market_router
 from algo_trader.modules.screener.routes import router as screener_router
@@ -47,10 +48,22 @@ def create_app(
             app.state.sessionmaker, source, after_refresh=run_default_screens
         )
         app.state.backtests = BacktestRunner(app.state.sessionmaker, source.id)
-        try:
-            await app.state.backtests.mark_interrupted()
-        except (OSError, SQLAlchemyError):
-            log.warning("startup: could not check for interrupted backtests")
+        app.state.daytrader = DayTraderRunner(
+            app.state.sessionmaker,
+            settings.daytrader_dir.resolve(),
+            settings.daytrader_pack_dir.resolve(),
+        )
+        # Side by side, so a database that never answers costs one connect timeout, not two.
+        results = await asyncio.gather(
+            app.state.backtests.mark_interrupted(),
+            app.state.daytrader.mark_interrupted(),
+            return_exceptions=True,
+        )
+        for what, result in zip(("backtests", "day-trader runs"), results, strict=True):
+            if isinstance(result, OSError | SQLAlchemyError):
+                log.warning("startup: could not check for interrupted %s", what)
+            elif isinstance(result, BaseException):
+                raise result
         scheduler = make_scheduler(app.state.refresher) if settings.scheduler_enabled else None
         if scheduler:
             scheduler.start()
