@@ -48,3 +48,6 @@ test-results/
 # Playwright output
 test-results/
 playwright-report/
+
+# india-day-trader skills: local trading state (data, never in git)
+trader-in/
