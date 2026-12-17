@@ -37,6 +37,8 @@ packages = ["src/algo_trader"]
 [tool.ruff]
 target-version = "py313"
 line-length = 100
+# The vendored India Day Trader pack is third-party code, kept as published.
+extend-exclude = ["vendor"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S", "ASYNC", "RUF"]

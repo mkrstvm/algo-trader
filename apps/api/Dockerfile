@@ -8,6 +8,7 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-ins
 COPY src ./src
 COPY migrations ./migrations
 COPY alembic.ini ./
+COPY vendor ./vendor
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-editable
 
 # Runtime: slim Python, non-root, no build tools, no curl.
@@ -16,6 +17,7 @@ RUN useradd --system --uid 10001 --no-create-home app
 WORKDIR /app
 COPY --from=build --chown=app:app /app /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
+RUN mkdir -p /data/daytrader && chown app:app /data/daytrader
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

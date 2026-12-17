@@ -23,6 +23,10 @@ services:
     env_file: .env
     ports:
       - "127.0.0.1:8100:8000"
+    environment:
+      ALGO_TRADER_DAYTRADER_DIR: /data/daytrader
+    volumes:
+      - daytrader:/data/daytrader # day-trader workspace (trader-in/), paper only
     depends_on:
       postgres:
         condition: service_healthy
@@ -41,3 +45,4 @@ services:
 
 volumes:
   pgdata:
+  daytrader:
