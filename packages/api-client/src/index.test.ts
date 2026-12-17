@@ -45,4 +45,28 @@ describe("api client", () => {
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body as string)).toEqual({ strategy_id: "quality_discount" });
   });
+
+  it("saves day-trader limits with PUT and lists runs for one skill", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify([]), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const limits = {
+      budget: 50000,
+      max_loss_per_trade_inr: 500,
+      max_daily_loss_inr: 1500,
+      max_trades_per_day: 3,
+      no_entries_before: "09:30",
+      no_entries_after: "14:45",
+      product: "MIS" as const,
+    };
+    await api.putDayTraderConfig(limits);
+    await api.getDayTraderRuns("broker");
+    const [put, list] = fetchMock.mock.calls as unknown as [
+      [string, RequestInit],
+      [string, RequestInit],
+    ];
+    expect(put[0]).toBe("/api/daytrader/config");
+    expect(put[1].method).toBe("PUT");
+    expect(JSON.parse(put[1].body as string)).toEqual(limits);
+    expect(list[0]).toBe("/api/daytrader/runs?skill=broker");
+  });
 });

@@ -20,6 +20,14 @@ export type RunListItem = S["RunListItem"];
 export type BacktestOut = S["RunOut"];
 export type PeriodOut = S["PeriodOut"];
 export type Plugins = S["Plugins"];
+export type DayTraderSkill = S["DayTraderSkillOut"];
+export type DayTraderAction = S["DayTraderActionOut"];
+export type DayTraderRunSummary = S["DayTraderRunSummary"];
+export type DayTraderRun = S["DayTraderRunOut"];
+export type DayTraderRunRequest = S["DayTraderRunRequest"];
+export type DayTraderRunStarted = S["DayTraderRunStarted"];
+export type DayTraderState = S["DayTraderStateOut"];
+export type DayTraderLimits = S["DayTraderLimits"];
 
 export class ApiError extends Error {
   readonly status: number;
@@ -49,7 +57,7 @@ function detailOf(data: unknown): string | undefined {
   return undefined;
 }
 
-async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+async function call<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(path, {
@@ -82,6 +90,19 @@ export const api = {
   getBacktest: (id: number) => call<BacktestOut>("GET", `/api/backtests/${id}`),
   startBacktest: (req: StartRequest) => call<BacktestStarted>("POST", "/api/backtests", req),
   getPlugins: () => call<Plugins>("GET", "/api/plugins"),
+  getDayTraderSkills: () => call<DayTraderSkill[]>("GET", "/api/daytrader/skills"),
+  startDayTraderRun: (req: DayTraderRunRequest) =>
+    call<DayTraderRunStarted>("POST", "/api/daytrader/runs", req),
+  getDayTraderRuns: (skill?: string) =>
+    call<DayTraderRunSummary[]>(
+      "GET",
+      skill ? `/api/daytrader/runs?skill=${encodeURIComponent(skill)}` : "/api/daytrader/runs",
+    ),
+  getDayTraderRun: (id: number) => call<DayTraderRun>("GET", `/api/daytrader/runs/${id}`),
+  getDayTraderState: () => call<DayTraderState>("GET", "/api/daytrader/state"),
+  getDayTraderConfig: () => call<DayTraderLimits>("GET", "/api/daytrader/config"),
+  putDayTraderConfig: (limits: DayTraderLimits) =>
+    call<DayTraderLimits>("PUT", "/api/daytrader/config", limits),
 };
 
 /** GET /api/health. Resolves for 200 and 503 (both carry a Health body); throws otherwise. */

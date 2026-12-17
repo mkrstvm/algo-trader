@@ -19,6 +19,7 @@ from algo_trader.core.plugins import DataSource
 from algo_trader.db import CONNECT_TIMEOUT_S, get_engine, make_engine
 from algo_trader.modules.backtest.routes import router as backtest_router
 from algo_trader.modules.backtest.service import BacktestRunner
+from algo_trader.modules.daytrader.routes import router as daytrader_router
 from algo_trader.modules.daytrader.runner import DayTraderRunner
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
 from algo_trader.modules.market.routes import router as market_router
@@ -85,6 +86,7 @@ def create_app(
     app.include_router(market_router)
     app.include_router(screener_router)
     app.include_router(backtest_router)
+    app.include_router(daytrader_router)
 
     @app.get("/api/health", response_model=Health, responses={503: {"model": Health}})
     async def health(

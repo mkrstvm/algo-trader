@@ -98,6 +98,449 @@
         "title": "BarsOut",
         "type": "object"
       },
+      "DayTraderActionOut": {
+        "properties": {
+          "defaults": {
+            "additionalProperties": true,
+            "title": "Defaults",
+            "type": "object"
+          },
+          "help": {
+            "title": "Help",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inputs_schema": {
+            "additionalProperties": true,
+            "title": "Inputs Schema",
+            "type": "object"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "help",
+          "inputs_schema",
+          "defaults"
+        ],
+        "title": "DayTraderActionOut",
+        "type": "object"
+      },
+      "DayTraderLimits": {
+        "additionalProperties": false,
+        "description": "The paper limits the owner may change. Paper itself is not a field: it is always on.",
+        "properties": {
+          "budget": {
+            "maximum": 10000000.0,
+            "minimum": 1000.0,
+            "title": "Paper money (\u20b9)",
+            "type": "number"
+          },
+          "max_daily_loss_inr": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Max loss a day (\u20b9)",
+            "type": "number"
+          },
+          "max_loss_per_trade_inr": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Max loss a trade (\u20b9)",
+            "type": "number"
+          },
+          "max_trades_per_day": {
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Trades a day",
+            "type": "integer"
+          },
+          "no_entries_after": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "No entries after",
+            "type": "string"
+          },
+          "no_entries_before": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "No entries before",
+            "type": "string"
+          },
+          "product": {
+            "enum": [
+              "MIS",
+              "CNC"
+            ],
+            "title": "Product",
+            "type": "string"
+          }
+        },
+        "required": [
+          "budget",
+          "max_loss_per_trade_inr",
+          "max_daily_loss_inr",
+          "max_trades_per_day",
+          "no_entries_before",
+          "no_entries_after",
+          "product"
+        ],
+        "title": "DayTraderLimits",
+        "type": "object"
+      },
+      "DayTraderRunOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "action_label": {
+            "title": "Action Label",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code"
+          },
+          "files_changed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Files Changed",
+            "type": "array"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "title": "Inputs",
+            "type": "object"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "done",
+              "failed",
+              "timeout"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "stderr": {
+            "title": "Stderr",
+            "type": "string"
+          },
+          "stdout": {
+            "title": "Stdout",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "skill",
+          "action",
+          "action_label",
+          "status",
+          "exit_code",
+          "started_at",
+          "finished_at",
+          "inputs",
+          "stdout",
+          "stderr",
+          "files_changed",
+          "error"
+        ],
+        "title": "DayTraderRunOut",
+        "type": "object"
+      },
+      "DayTraderRunRequest": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "title": "Inputs",
+            "type": "object"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill",
+          "action"
+        ],
+        "title": "DayTraderRunRequest",
+        "type": "object"
+      },
+      "DayTraderRunStarted": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "done",
+              "failed",
+              "timeout"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "DayTraderRunStarted",
+        "type": "object"
+      },
+      "DayTraderRunSummary": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "action_label": {
+            "title": "Action Label",
+            "type": "string"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "done",
+              "failed",
+              "timeout"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "skill",
+          "action",
+          "action_label",
+          "status",
+          "exit_code",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "DayTraderRunSummary",
+        "type": "object"
+      },
+      "DayTraderSkillOut": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/DayTraderActionOut"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "how_to": {
+            "title": "How To",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayTraderRunSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "reads": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reads",
+            "type": "array"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "writes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Writes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "purpose",
+          "how_to",
+          "step",
+          "reads",
+          "writes",
+          "actions",
+          "last_run"
+        ],
+        "title": "DayTraderSkillOut",
+        "type": "object"
+      },
+      "DayTraderStateFile": {
+        "properties": {
+          "data": {
+            "title": "Data"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "updated_at",
+          "data"
+        ],
+        "title": "DayTraderStateFile",
+        "type": "object"
+      },
+      "DayTraderStateOut": {
+        "properties": {
+          "files": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DayTraderStateFile"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Files",
+            "type": "object"
+          },
+          "paper": {
+            "title": "Paper",
+            "type": "boolean"
+          },
+          "workspace_ready": {
+            "title": "Workspace Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paper",
+          "workspace_ready",
+          "files"
+        ],
+        "title": "DayTraderStateOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1189,6 +1632,249 @@
           }
         },
         "summary": "Get Backtest"
+      }
+    },
+    "/api/daytrader/config": {
+      "get": {
+        "operationId": "get_config_api_daytrader_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayTraderLimits"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Config"
+      },
+      "put": {
+        "operationId": "put_config_api_daytrader_config_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayTraderLimits"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayTraderLimits"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Busy"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Config"
+      }
+    },
+    "/api/daytrader/runs": {
+      "get": {
+        "operationId": "list_runs_api_daytrader_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "skill",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Skill"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DayTraderRunSummary"
+                  },
+                  "title": "Response List Runs Api Daytrader Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Runs"
+      },
+      "post": {
+        "operationId": "start_run_api_daytrader_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayTraderRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayTraderRunStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown skill or action"
+          },
+          "409": {
+            "description": "Busy"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Run"
+      }
+    },
+    "/api/daytrader/runs/{run_id}": {
+      "get": {
+        "operationId": "get_run_api_daytrader_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayTraderRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such run"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run"
+      }
+    },
+    "/api/daytrader/skills": {
+      "get": {
+        "operationId": "list_skills_api_daytrader_skills_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DayTraderSkillOut"
+                  },
+                  "title": "Response List Skills Api Daytrader Skills Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Skills"
+      }
+    },
+    "/api/daytrader/state": {
+      "get": {
+        "operationId": "get_state_api_daytrader_state_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayTraderStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get State"
       }
     },
     "/api/health": {

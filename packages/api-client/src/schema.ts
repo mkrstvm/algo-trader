@@ -39,6 +39,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/daytrader/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Config */
+        get: operations["get_config_api_daytrader_config_get"];
+        /** Put Config */
+        put: operations["put_config_api_daytrader_config_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daytrader/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_daytrader_runs_get"];
+        put?: never;
+        /** Start Run */
+        post: operations["start_run_api_daytrader_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daytrader/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_daytrader_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daytrader/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Skills */
+        get: operations["list_skills_api_daytrader_skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daytrader/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get State */
+        get: operations["get_state_api_daytrader_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -233,6 +320,170 @@ export interface components {
             name: string;
             /** Symbol */
             symbol: string;
+        };
+        /** DayTraderActionOut */
+        DayTraderActionOut: {
+            /** Defaults */
+            defaults: {
+                [key: string]: unknown;
+            };
+            /** Help */
+            help: string;
+            /** Id */
+            id: string;
+            /** Inputs Schema */
+            inputs_schema: {
+                [key: string]: unknown;
+            };
+            /** Label */
+            label: string;
+        };
+        /**
+         * DayTraderLimits
+         * @description The paper limits the owner may change. Paper itself is not a field: it is always on.
+         */
+        DayTraderLimits: {
+            /** Paper money (₹) */
+            budget: number;
+            /** Max loss a day (₹) */
+            max_daily_loss_inr: number;
+            /** Max loss a trade (₹) */
+            max_loss_per_trade_inr: number;
+            /** Trades a day */
+            max_trades_per_day: number;
+            /** No entries after */
+            no_entries_after: string;
+            /** No entries before */
+            no_entries_before: string;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "MIS" | "CNC";
+        };
+        /** DayTraderRunOut */
+        DayTraderRunOut: {
+            /** Action */
+            action: string;
+            /** Action Label */
+            action_label: string;
+            /** Error */
+            error: string | null;
+            /** Exit Code */
+            exit_code: number | null;
+            /** Files Changed */
+            files_changed: string[];
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /** Inputs */
+            inputs: {
+                [key: string]: unknown;
+            };
+            /** Skill */
+            skill: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed" | "timeout";
+            /** Stderr */
+            stderr: string;
+            /** Stdout */
+            stdout: string;
+        };
+        /** DayTraderRunRequest */
+        DayTraderRunRequest: {
+            /** Action */
+            action: string;
+            /** Inputs */
+            inputs?: {
+                [key: string]: unknown;
+            };
+            /** Skill */
+            skill: string;
+        };
+        /** DayTraderRunStarted */
+        DayTraderRunStarted: {
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed" | "timeout";
+        };
+        /** DayTraderRunSummary */
+        DayTraderRunSummary: {
+            /** Action */
+            action: string;
+            /** Action Label */
+            action_label: string;
+            /** Exit Code */
+            exit_code: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /** Skill */
+            skill: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed" | "timeout";
+        };
+        /** DayTraderSkillOut */
+        DayTraderSkillOut: {
+            /** Actions */
+            actions: components["schemas"]["DayTraderActionOut"][];
+            /** How To */
+            how_to: string;
+            /** Id */
+            id: string;
+            last_run: components["schemas"]["DayTraderRunSummary"] | null;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /** Reads */
+            reads: string[];
+            /** Step */
+            step: number | null;
+            /** Writes */
+            writes: string[];
+        };
+        /** DayTraderStateFile */
+        DayTraderStateFile: {
+            /** Data */
+            data: unknown;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** DayTraderStateOut */
+        DayTraderStateOut: {
+            /** Files */
+            files: {
+                [key: string]: components["schemas"]["DayTraderStateFile"] | null;
+            };
+            /** Paper */
+            paper: boolean;
+            /** Workspace Ready */
+            workspace_ready: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -707,6 +958,223 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_config_api_daytrader_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayTraderLimits"];
+                };
+            };
+        };
+    };
+    put_config_api_daytrader_config_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayTraderLimits"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayTraderLimits"];
+                };
+            };
+            /** @description Busy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_daytrader_runs_get: {
+        parameters: {
+            query?: {
+                skill?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayTraderRunSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_run_api_daytrader_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayTraderRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayTraderRunStarted"];
+                };
+            };
+            /** @description Unknown skill or action */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Busy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_daytrader_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayTraderRunOut"];
+                };
+            };
+            /** @description No such run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_skills_api_daytrader_skills_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayTraderSkillOut"][];
+                };
+            };
+        };
+    };
+    get_state_api_daytrader_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayTraderStateOut"];
                 };
             };
         };
