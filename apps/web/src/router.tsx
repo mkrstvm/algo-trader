@@ -6,8 +6,6 @@ import {
 } from "@tanstack/react-router";
 
 import { Layout } from "./layout";
-import BacktestsPage from "./pages/BacktestsPage";
-import BacktestPage from "./pages/BacktestPage";
 import DayTraderAccountPage from "./pages/DayTraderAccountPage";
 import DayTraderPage from "./pages/DayTraderPage";
 import DayTraderRunPage from "./pages/DayTraderRunPage";
@@ -35,12 +33,6 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/strategies/$strategyId",
     component: StrategyPage,
-  }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/backtests", component: BacktestsPage }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/backtests/$backtestId",
-    component: BacktestPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/daytrader", component: DayTraderPage }),
   createRoute({

@@ -35,13 +35,11 @@ describe("api client", () => {
   });
 
   it("sends JSON bodies", async () => {
-    const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify({ id: 1, status: "running" }), { status: 202 }),
-    );
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({}), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
-    await api.startBacktest({ strategy_id: "quality_discount" });
+    await api.runScreen({ strategy_id: "quality_discount" });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("/api/backtests");
+    expect(url).toBe("/api/screens/run");
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body as string)).toEqual({ strategy_id: "quality_discount" });
   });

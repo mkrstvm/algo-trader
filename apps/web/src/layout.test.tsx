@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createAppRouter } from "./router";
 
 describe("layout", () => {
-  it("has five tabs, marks the current one, and shows the disclaimer", async () => {
+  it("has four tabs, marks the current one, and shows the disclaimer", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise(() => {})),
@@ -22,7 +22,6 @@ describe("layout", () => {
     expect(links.map((l) => l.textContent)).toEqual([
       "Today",
       "Strategies",
-      "Backtests",
       "Day trader",
       "Plugins",
     ]);

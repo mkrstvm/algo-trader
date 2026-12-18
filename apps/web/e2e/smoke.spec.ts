@@ -1,10 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import {
-  backtestDone,
   barsFor,
   idleStatus,
-  listItem,
   pullbackRun,
   pullbackStrategy,
   qualityStrategy,
@@ -31,10 +29,8 @@ const longPick = {
 const run = { ...pullbackRun, picks: [...pullbackRun.picks, longPick] };
 const screens = { ...today, screens: [run, ...today.screens.slice(1)] };
 
-/** Mock every /api call. Backtests: a start makes one run "running"; the next poll finds it done. */
+/** Mock every /api call. */
 async function mockApi(page: Page) {
-  let backtests: unknown[] = [];
-  let startedPolls = 0;
   await page.route("**/api/**", async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
@@ -57,15 +53,6 @@ async function mockApi(page: Page) {
         brokers: [],
       });
     }
-    if (key === "POST /api/backtests") {
-      backtests = [{ ...listItem(backtestDone), status: "running", headline: null }];
-      return json({ id: backtestDone.id, status: "running" }, 202);
-    }
-    if (key === "GET /api/backtests") {
-      if (backtests.length && ++startedPolls > 1) backtests = [listItem(backtestDone)];
-      return json(backtests);
-    }
-    if (key === `GET /api/backtests/${backtestDone.id}`) return json(backtestDone);
     if (key === "GET /api/daytrader/skills") return json(daytraderSkills);
     if (key === "GET /api/daytrader/state") return json(emptyState);
     if (key === "GET /api/daytrader/runs") return json([]);
@@ -122,23 +109,6 @@ test("Strategies → edit RSI max → Run now", async ({ page }) => {
   await expect(
     page.getByRole("region", { name: "Result" }).getByRole("link", { name: /Alpha Industries/ }),
   ).toBeVisible();
-  await checkLayout(page);
-});
-
-test("Backtests → start → done → chart", async ({ page }) => {
-  await page.goto("/backtests");
-  await expect(page.getByText("No backtests yet.")).toBeVisible();
-  await checkLayout(page);
-
-  await page.getByRole("button", { name: "Start backtest" }).tap();
-  const item = page.getByRole("list", { name: "Backtests" }).getByRole("link");
-  await expect(item).toContainText("Running");
-  await expect(item).toContainText("Done", { timeout: 10_000 });
-
-  await item.tap();
-  await expect(page.getByRole("region", { name: "Results" })).toBeVisible();
-  await expect(page.getByRole("img", { name: /Starting from 100 on/ })).toBeVisible();
-  await expect(page.getByText(/survivorship bias/)).toBeVisible();
   await checkLayout(page);
 });
 

@@ -19,8 +19,6 @@ TABLES = [
     "daily_bars",
     "screen_runs",
     "screen_picks",
-    "backtest_runs",
-    "backtest_periods",
     "daytrader_runs",
 ]
 

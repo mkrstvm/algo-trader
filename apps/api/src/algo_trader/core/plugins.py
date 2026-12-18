@@ -63,7 +63,7 @@ class Strategy(Protocol):
 
     @property
     def hold_days(self) -> int:
-        """Trading days a pick is held in the backtest."""
+        """Trading days a pick is meant to be held."""
         ...
 
     @property

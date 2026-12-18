@@ -4,41 +4,6 @@
  */
 
 export interface paths {
-    "/api/backtests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Backtests */
-        get: operations["list_backtests_api_backtests_get"];
-        put?: never;
-        /** Start Backtest */
-        post: operations["start_backtest_api_backtests_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/backtests/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Backtest */
-        get: operations["get_backtest_api_backtests__run_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/daytrader/config": {
         parameters: {
             query?: never;
@@ -286,16 +251,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** BacktestStarted */
-        BacktestStarted: {
-            /** Id */
-            id: number;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "running" | "done" | "failed";
-        };
         /** BarOut */
         BarOut: {
             /** Adj Close */
@@ -490,15 +445,6 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** Headline */
-        Headline: {
-            /** Avg Excess Return */
-            avg_excess_return: number | null;
-            /** Hit Rate */
-            hit_rate: number | null;
-            /** Periods */
-            periods: number;
-        };
         /** Health */
         Health: {
             /**
@@ -521,29 +467,6 @@ export interface components {
             source: string;
             /** Symbols */
             symbols: components["schemas"]["SymbolOut"][];
-        };
-        /** PeriodOut */
-        PeriodOut: {
-            /**
-             * As Of
-             * Format: date
-             */
-            as_of: string;
-            /** Benchmark Return */
-            benchmark_return: number | null;
-            /** Exit Date */
-            exit_date: string | null;
-            /** Pick Return */
-            pick_return: number | null;
-            /** Picks */
-            picks: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "closed" | "open" | "cash";
         };
         /** PickOut */
         PickOut: {
@@ -622,94 +545,6 @@ export interface components {
             /** Step */
             step: string;
         };
-        /** RunListItem */
-        RunListItem: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * End
-             * Format: date
-             */
-            end: string;
-            /** Error */
-            error: string | null;
-            /** Finished At */
-            finished_at: string | null;
-            headline: components["schemas"]["Headline"] | null;
-            /** Id */
-            id: number;
-            /** Params */
-            params: {
-                [key: string]: unknown;
-            };
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "running" | "done" | "failed";
-            /** Strategy Id */
-            strategy_id: string;
-            /** Strategy Name */
-            strategy_name: string;
-        };
-        /** RunOut */
-        RunOut: {
-            /** Caveats */
-            caveats: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Data Source */
-            data_source: string;
-            /**
-             * End
-             * Format: date
-             */
-            end: string;
-            /** Error */
-            error: string | null;
-            /** Finished At */
-            finished_at: string | null;
-            headline: components["schemas"]["Headline"] | null;
-            /** Id */
-            id: number;
-            /** Params */
-            params: {
-                [key: string]: unknown;
-            };
-            /** Periods */
-            periods: components["schemas"]["PeriodOut"][];
-            /** Rebalance */
-            rebalance: string;
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "running" | "done" | "failed";
-            /** Strategy Id */
-            strategy_id: string;
-            /** Strategy Name */
-            strategy_name: string;
-            /** Summary */
-            summary: {
-                [key: string]: unknown;
-            } | null;
-        };
         /** RunRequest */
         RunRequest: {
             /** As Of */
@@ -746,19 +581,6 @@ export interface components {
             /** Run Id */
             run_id: number;
             strategy: components["schemas"]["StrategyRef"];
-        };
-        /** StartRequest */
-        StartRequest: {
-            /** End */
-            end?: string | null;
-            /** Params */
-            params?: {
-                [key: string]: unknown;
-            } | null;
-            /** Start */
-            start?: string | null;
-            /** Strategy Id */
-            strategy_id: string;
         };
         /** StrategyOut */
         StrategyOut: {
@@ -857,111 +679,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_backtests_api_backtests_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunListItem"][];
-                };
-            };
-        };
-    };
-    start_backtest_api_backtests_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BacktestStarted"];
-                };
-            };
-            /** @description Unknown strategy */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Busy or no data */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_backtest_api_backtests__run_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunOut"];
-                };
-            };
-            /** @description No such run */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_config_api_daytrader_config_get: {
         parameters: {
             query?: never;
