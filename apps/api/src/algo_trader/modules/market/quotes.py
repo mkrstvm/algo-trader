@@ -279,6 +279,7 @@ class PricesJob:
         self.source = source
         self.symbols = symbols
         self.clock = clock
+        self.started_at = clock()
         self.running = False
         self.last_run_at: datetime | None = None
         self.last_success_at: datetime | None = None

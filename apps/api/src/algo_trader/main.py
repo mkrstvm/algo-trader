@@ -2,8 +2,9 @@
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI
@@ -15,11 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from algo_trader.config import Settings, get_settings
 from algo_trader.core import registry
-from algo_trader.core.plugins import DataSource
+from algo_trader.core.plugins import DataSource, IntradaySource
 from algo_trader.db import CONNECT_TIMEOUT_S, get_engine, make_engine
 from algo_trader.modules.daytrader.routes import router as daytrader_router
 from algo_trader.modules.daytrader.runner import DayTraderRunner
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
+from algo_trader.modules.market.quotes import PricesJob, utcnow
 from algo_trader.modules.market.routes import router as market_router
 from algo_trader.modules.market.stocks import router as stocks_router
 from algo_trader.modules.screener.routes import router as screener_router
@@ -34,10 +36,20 @@ class Health(BaseModel):
 
 
 def create_app(
-    settings: Settings | None = None, *, data_source: DataSource | None = None
+    settings: Settings | None = None,
+    *,
+    data_source: DataSource | None = None,
+    clock: Callable[[], datetime] | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     source = data_source or registry.data_source(registry.DEFAULT_DATA_SOURCE)
+    # 1-minute prices come from the same source when it has them (Yahoo does).
+    intraday = source if isinstance(source, IntradaySource) else None
+    now = clock or utcnow
+
+    async def watched() -> list[str]:
+        return []
+
     docs = settings.env != "prod"
 
     @asynccontextmanager
@@ -45,8 +57,9 @@ def create_app(
         app.state.engine = make_engine(str(settings.database_url))
         app.state.sessionmaker = async_sessionmaker(app.state.engine, expire_on_commit=False)
         app.state.refresher = MarketRefresher(
-            app.state.sessionmaker, source, after_refresh=run_default_screens
+            app.state.sessionmaker, source, clock=now, after_refresh=run_default_screens
         )
+        app.state.prices = PricesJob(app.state.sessionmaker, intraday, watched, clock=now)
         app.state.daytrader = DayTraderRunner(
             app.state.sessionmaker,
             settings.daytrader_dir.resolve(),
@@ -56,7 +69,11 @@ def create_app(
             await app.state.daytrader.mark_interrupted()
         except (OSError, SQLAlchemyError):
             log.warning("startup: could not check for interrupted day-trader runs")
-        scheduler = make_scheduler(app.state.refresher) if settings.scheduler_enabled else None
+        scheduler = (
+            make_scheduler(app.state.refresher, app.state.prices)
+            if settings.scheduler_enabled
+            else None
+        )
         if scheduler:
             scheduler.start()
         try:
@@ -74,6 +91,7 @@ def create_app(
         openapi_url="/api/openapi.json" if docs else None,
     )
     app.state.settings = settings
+    app.state.clock = now
     app.include_router(market_router)
     app.include_router(stocks_router)
     app.include_router(screener_router)
