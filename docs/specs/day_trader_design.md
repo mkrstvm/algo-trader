@@ -1,6 +1,6 @@
 # Day Trader Section: Design (M5)
 
-Status: **draft, waiting for the owner's approval.** Builds on [Phase 0 Design](phase0_design.md).
+Status: **approved by the owner on 17 Dec 2026.** Builds on [Phase 0 Design](phase0_design.md).
 
 ## 1. Why
 

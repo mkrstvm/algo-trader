@@ -10,6 +10,15 @@ import {
   qualityStrategy,
   today,
 } from "../src/fixtures";
+import { daytraderSkills, emptyState, runOf } from "../src/daytraderFixtures";
+
+// A long report line, to prove the report wraps instead of scrolling sideways.
+const clockRun = runOf({
+  id: 3,
+  stdout:
+    "IST 2026-12-17 19:33 (Thursday): NSE closed, after the close.\n" +
+    "Close: CAS stocks (with F&O contracts) trade continuously to 15:15, then the closing auction 15:15-15:35; non-CAS stocks trade to 15:30.\n",
+});
 
 // A long name and a 6-digit price, to prove nothing scrolls sideways on a 393 px screen.
 const longPick = {
@@ -57,6 +66,11 @@ async function mockApi(page: Page) {
       return json(backtests);
     }
     if (key === `GET /api/backtests/${backtestDone.id}`) return json(backtestDone);
+    if (key === "GET /api/daytrader/skills") return json(daytraderSkills);
+    if (key === "GET /api/daytrader/state") return json(emptyState);
+    if (key === "GET /api/daytrader/runs") return json([]);
+    if (key === "POST /api/daytrader/runs") return json({ id: 3, status: "running" }, 202);
+    if (key === "GET /api/daytrader/runs/3") return json(clockRun);
     return json({ detail: `No mock for ${key}` }, 404);
   });
 }
@@ -149,4 +163,19 @@ test("the manifest loads with its icons", async ({ page, request }) => {
   }
   const touch = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
   expect((await request.get(touch ?? "")).status()).toBe(200);
+});
+
+test("Day trader → Alerts → Market clock → the report", async ({ page }) => {
+  await page.goto("/daytrader");
+  await expect(page.getByRole("heading", { name: "Day trader" })).toBeVisible();
+  await expect(page.getByText("Paper only")).toBeVisible();
+  await checkLayout(page);
+
+  await page.getByRole("link", { name: /Alerts Watches the stop/ }).tap();
+  await expect(page.getByRole("heading", { name: "Alerts" })).toBeVisible();
+  await page.getByRole("radio", { name: /Market clock/ }).check();
+  await page.getByRole("button", { name: "Run" }).tap();
+  await expect(page.getByText(/NSE closed, after the close/)).toBeVisible();
+  await expect(page.getByText("Done")).toBeVisible();
+  await checkLayout(page);
 });

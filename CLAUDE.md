@@ -25,8 +25,9 @@ The sister project AssetNest (`/Volumes/work/assetnest`) uses the same stack and
 apps/api/           FastAPI API + APScheduler jobs (Python, uv)
   src/algo_trader/core/        settings, db, scheduler, plugin registry, shared types
   src/algo_trader/plugins/     data/, strategies/, brokers/ (one file per plugin)
-  src/algo_trader/modules/     market, screener, backtest
+  src/algo_trader/modules/     market, screener, backtest, daytrader
   migrations/                  Alembic
+  vendor/india_day_trader/     the India Day Trader skill pack, pinned (see its VERSION); not linted
   tests/
 apps/web/           SPA (React, Vite, TypeScript), installable web app
 packages/api-client/  TypeScript client (generated from the API's OpenAPI schema from M4)
@@ -71,6 +72,13 @@ curl -s -X POST localhost:8100/api/backtests -H 'content-type: application/json'
 curl -s localhost:8100/api/backtests                 # newest first, with a headline
 curl -s localhost:8100/api/backtests/1               # status, summary, curve, periods, caveats
 
+# Day trader (M5): the 11 India Day Trader skills, paper only (runs in the background)
+curl -s localhost:8100/api/daytrader/skills          # skills, menus, input schemas, last run
+curl -s -X POST localhost:8100/api/daytrader/runs -H 'content-type: application/json' \
+  -d '{"skill": "alerts", "action": "clock"}'
+curl -s localhost:8100/api/daytrader/runs/1          # status, the skill's report, files changed
+curl -s localhost:8100/api/daytrader/state           # the workspace's trader-in/ files
+
 # TypeScript (from repo root)
 pnpm install
 pnpm dev                           # web on :5174, proxies /api to :8100
@@ -102,6 +110,7 @@ pre-commit run --all-files
 - Prices are floats (`double precision`) for analysis in Phase 0. From Phase 1, when orders and P&L arrive, money is `Decimal` / paise, never floats.
 - Use adjusted close for returns, CAGR and backtests, and raw close for displayed prices.
 - NRI accounts may trade delivery (CNC) only: Phase 2 strategies must not depend on intraday.
+- **Day trader is paper only.** No action may pass a Kite or broker flag, and nothing in the app may set `"paper": false`. Actions are built from the catalogue's allowlist, never from a command line the browser sends. Updating the vendored pack is a reviewed PR that replaces the folder and its `VERSION`.
 
 ### Code
 

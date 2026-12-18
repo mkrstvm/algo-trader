@@ -237,6 +237,7 @@ Formats follow AssetNest's content guidelines: `₹1,25,000`, `12 Dec 2026`, 12-
 **Later:**
 - **Phase 1:** paper broker and the existing EMA strategy moved into `plugins/`; sign-in.
 - **Deploy:** its own Lightsail instance with a static IP, and Caddy.
+- **M5 Day trader** (owner's request, 17 Dec 2026): the India Day Trader skills run on paper from the app. See [Day Trader Design](day_trader_design.md).
 - **Phase 2:** Kite data and broker plugins, with a real-money switch and limits.
 
 Each milestone gets a detailed plan in `docs/plans/` before coding. Test first, as in AssetNest.
