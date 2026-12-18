@@ -21,6 +21,7 @@ from algo_trader.modules.daytrader.routes import router as daytrader_router
 from algo_trader.modules.daytrader.runner import DayTraderRunner
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
 from algo_trader.modules.market.routes import router as market_router
+from algo_trader.modules.market.stocks import router as stocks_router
 from algo_trader.modules.screener.routes import router as screener_router
 from algo_trader.modules.screener.service import run_default_screens
 
@@ -74,6 +75,7 @@ def create_app(
     )
     app.state.settings = settings
     app.include_router(market_router)
+    app.include_router(stocks_router)
     app.include_router(screener_router)
     app.include_router(daytrader_router)
 
