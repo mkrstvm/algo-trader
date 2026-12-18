@@ -20,6 +20,8 @@ TABLES = [
     "screen_runs",
     "screen_picks",
     "daytrader_runs",
+    "quotes",
+    "intraday_bars",
 ]
 
 # Keep in step with infra/docker-compose.yml.

@@ -7,7 +7,7 @@ Adding a plugin means writing one file under `algo_trader.plugins` and adding on
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from typing import ClassVar, Literal, Protocol
+from typing import ClassVar, Literal, Protocol, runtime_checkable
 
 import pandas as pd
 from pydantic import BaseModel
@@ -26,6 +26,25 @@ class DataSource(Protocol):
 
         Columns are BAR_COLUMNS, `date` holds `datetime.date` values, and rows with any
         missing price are left out. A symbol the source can't find has no rows.
+        """
+        ...
+
+
+# Columns of every 1-minute bar frame an IntradaySource returns.
+INTRADAY_COLUMNS = ("symbol", "at", "open", "high", "low", "close", "volume")
+
+
+@runtime_checkable
+class IntradaySource(Protocol):
+    """A data source that also has 1-minute bars (Mock Trading Design §7.2)."""
+
+    id: str
+
+    def intraday_bars(self, symbols: list[str]) -> pd.DataFrame:
+        """The latest session's 1-minute bars for `symbols`, in the source's own symbols.
+
+        Columns are INTRADAY_COLUMNS; `at` is the bar's start, a tz-aware UTC Timestamp. Rows
+        without a price are left out, and a symbol the source can't find has no rows.
         """
         ...
 

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from algo_trader.core.plugins import DataSource
 from algo_trader.modules.market import universe
+from algo_trader.modules.market.quotes import PricesJob
 from algo_trader.modules.market.service import RefreshResult, refresh
 
 log = logging.getLogger(__name__)
@@ -126,7 +127,7 @@ class MarketRefresher:
             self._running = False
 
 
-def make_scheduler(refresher: MarketRefresher) -> AsyncIOScheduler:
+def make_scheduler(refresher: MarketRefresher, prices: PricesJob | None = None) -> AsyncIOScheduler:
     scheduler = AsyncIOScheduler(timezone=IST)
     scheduler.add_job(
         refresher.scheduled,
@@ -135,4 +136,14 @@ def make_scheduler(refresher: MarketRefresher) -> AsyncIOScheduler:
         coalesce=True,
         misfire_grace_time=3600,
     )
+    if prices is not None:
+        # Every minute; the job itself decides whether to fetch (quotes.should_run, back-off).
+        scheduler.add_job(
+            prices.tick,
+            CronTrigger(minute="*", timezone=IST),
+            id="prices",
+            coalesce=True,
+            max_instances=1,
+            misfire_grace_time=30,
+        )
     return scheduler
