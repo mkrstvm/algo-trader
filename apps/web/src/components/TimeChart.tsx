@@ -8,7 +8,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { day } from "../format";
+import { day, time } from "../format";
 import type { Series } from "./chartColours";
 
 const GRID = "#2a3a48"; // rule
@@ -26,8 +26,11 @@ function tickDate(iso: string): string {
   return monthTick.format(new Date(`${iso}T00:00:00+05:30`));
 }
 
+/** "days": rows are trading days (YYYY-MM-DD). "minutes": rows are times within one session. */
+export type Axis = "days" | "minutes";
+
 /**
- * A line chart over trading days: a legend with line keys, a crosshair tooltip listing every
+ * A line chart over trading days (or one session's minutes): a legend with line keys, a crosshair tooltip listing every
  * series, a visible text summary (also the chart's accessible name), and the numbers as a
  * table behind a disclosure.
  */
@@ -37,13 +40,16 @@ export default function TimeChart<K extends string>({
   format,
   summary,
   tableLabel,
+  axis = "days",
 }: {
   rows: Row<K>[];
   series: Series<K>[];
   format: (n: number) => string;
   summary: string;
   tableLabel: string;
+  axis?: Axis;
 }) {
+  const label = axis === "minutes" ? time : day;
   return (
     <figure className="space-y-3">
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-mist">
@@ -64,7 +70,7 @@ export default function TimeChart<K extends string>({
             <CartesianGrid vertical={false} stroke={GRID} strokeWidth={1} />
             <XAxis
               dataKey="date"
-              tickFormatter={tickDate}
+              tickFormatter={axis === "minutes" ? time : tickDate}
               tick={{ fill: AXIS_TEXT, fontSize: 12 }}
               axisLine={{ stroke: GRID }}
               tickLine={false}
@@ -80,7 +86,9 @@ export default function TimeChart<K extends string>({
             />
             <Tooltip
               cursor={{ stroke: AXIS_TEXT, strokeWidth: 1 }}
-              content={(props) => <ChartTooltip {...props} series={series} format={format} />}
+              content={(props) => (
+                <ChartTooltip {...props} series={series} format={format} label={label} />
+              )}
             />
             {series.map((s) => (
               <Line
@@ -110,7 +118,7 @@ export default function TimeChart<K extends string>({
             <thead className="sticky top-0 bg-slate text-xs text-mist">
               <tr>
                 <th scope="col" className="px-3 py-2 text-left font-normal">
-                  Date
+                  {axis === "minutes" ? "Time" : "Date"}
                 </th>
                 {series.map((s) => (
                   <th key={s.key} scope="col" className="px-3 py-2 font-normal">
@@ -123,7 +131,7 @@ export default function TimeChart<K extends string>({
               {[...rows].reverse().map((row) => (
                 <tr key={row.date} className="border-t border-rule">
                   <th scope="row" className="px-3 py-1.5 text-left font-normal text-mist">
-                    {day(row.date)}
+                    {label(row.date)}
                   </th>
                   {series.map((s) => (
                     <td key={s.key} className="px-3 py-1.5">
@@ -149,17 +157,19 @@ function ChartTooltip<K extends string>({
   payload,
   series,
   format,
+  label,
 }: {
   active?: boolean;
   payload?: ReadonlyArray<{ payload?: unknown }>;
   series: Series<K>[];
   format: (n: number) => string;
+  label: (iso: string) => string;
 }) {
   const row = payload?.[0]?.payload as Row<K> | undefined;
   if (!active || !row) return null;
   return (
     <div className="space-y-1 rounded-md border border-rule bg-ink px-3 py-2 text-xs shadow-lg">
-      <p className="text-mist">{day(row.date)}</p>
+      <p className="text-mist">{label(row.date)}</p>
       {series.map((s) => (
         <p key={s.key} className="flex items-center gap-2">
           <span

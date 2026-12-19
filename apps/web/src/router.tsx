@@ -13,6 +13,7 @@ import DayTraderSkillPage from "./pages/DayTraderSkillPage";
 import HealthPage from "./pages/HealthPage";
 import PickPage from "./pages/PickPage";
 import PluginsPage from "./pages/PluginsPage";
+import StockPage from "./pages/StockPage";
 import StrategiesPage from "./pages/StrategiesPage";
 import StrategyPage from "./pages/StrategyPage";
 import TodayPage from "./pages/TodayPage";
@@ -49,6 +50,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/daytrader/$skillId",
     component: DayTraderSkillPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/stocks/$symbol",
+    component: StockPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/plugins", component: PluginsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/health", component: HealthPage }),

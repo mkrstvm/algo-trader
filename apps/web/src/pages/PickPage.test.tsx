@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { barsFor, pullbackRun, qualityRun } from "../fixtures";
+import { oneList } from "../marketFixtures";
 import { renderAt, stubApi } from "../test-utils";
 
 describe("Pick detail", () => {
@@ -9,6 +10,7 @@ describe("Pick detail", () => {
     stubApi({
       "GET /api/screens/runs/11": pullbackRun,
       "GET /api/market/bars/ALPHA.NS": barsFor("ALPHA.NS", "Alpha Industries"),
+      "GET /api/watchlists": oneList,
     });
     renderAt("/runs/11/ALPHA.NS");
 
@@ -34,6 +36,13 @@ describe("Pick detail", () => {
     );
     expect(screen.getByRole("img", { name: /Adjusted close went from/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Today" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Live price and day by day" })).toHaveAttribute(
+      "href",
+      "/stocks/ALPHA",
+    );
+    expect(
+      await screen.findByRole("button", { name: "Add to watchlist (ALPHA)" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/temporary dip from a broken business/)).not.toBeInTheDocument();
   });
 
