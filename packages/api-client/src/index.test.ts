@@ -67,4 +67,43 @@ describe("api client", () => {
     expect(JSON.parse(put[1].body as string)).toEqual(limits);
     expect(list[0]).toBe("/api/daytrader/runs?skill=broker");
   });
+  it("encodes symbols in paths", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({}), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await api.getStock("M&M", "1d");
+    await api.getStockDays("M&M", 250);
+    await api.removeFromWatchlist(3, "M&M");
+    const urls = fetchMock.mock.calls.map((c) => (c as unknown as [string])[0]);
+    expect(urls).toEqual([
+      "/api/stocks/M%26M?range=1d",
+      "/api/stocks/M%26M/days?limit=250",
+      "/api/watchlists/3/items/M%26M",
+    ]);
+  });
+
+  it("joins quote symbols", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify([]), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await api.getQuotes(["M&M", "TCS"]);
+    await api.searchStocks("m&m");
+    const urls = fetchMock.mock.calls.map((c) => (c as unknown as [string])[0]);
+    expect(urls).toEqual(["/api/quotes?symbols=M%26M,TCS", "/api/stocks/search?q=m%26m"]);
+  });
+
+  it("sends PATCH and DELETE, and reads 204 as no body", async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === "DELETE"
+        ? new Response(null, { status: 204 })
+        : new Response(JSON.stringify({ id: 2, name: "Banks", items: [] }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(api.renameWatchlist(2, "Banks")).resolves.toMatchObject({ name: "Banks" });
+    await expect(api.deleteWatchlist(2)).resolves.toBeUndefined();
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([url, init]) => [init.method, url])).toEqual([
+      ["PATCH", "/api/watchlists/2"],
+      ["DELETE", "/api/watchlists/2"],
+    ]);
+    expect(JSON.parse(calls[0]?.[1].body as string)).toEqual({ name: "Banks" });
+  });
 });

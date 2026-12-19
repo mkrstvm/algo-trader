@@ -76,6 +76,13 @@ export const idleStatus: MarketStatus = {
   running: false,
   last: null,
   symbols: [],
+  prices: {
+    last_run_at: null,
+    last_success_at: null,
+    last_error: null,
+    symbols: 0,
+    retry_at: null,
+  },
 };
 
 /** 300 trading days of a gently rising made-up series, with averages where they exist. */
