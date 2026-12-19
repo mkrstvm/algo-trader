@@ -22,6 +22,8 @@ TABLES = [
     "daytrader_runs",
     "quotes",
     "intraday_bars",
+    "watchlist_items",
+    "watchlists",
 ]
 
 # Keep in step with infra/docker-compose.yml.

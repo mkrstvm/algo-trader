@@ -1,11 +1,14 @@
 from datetime import UTC, date, datetime
 
+import pandas as pd
+import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
 from algo_trader.modules.market.models import DailyBar
-from tests.market.conftest import small_fake
+from tests.market.conftest import ALL_SYMBOLS, small_fake
+from tests.market.fakes import FakeSource
 
 
 def test_scheduler_job_is_1630_ist_weekdays(db: AsyncSession) -> None:
@@ -56,3 +59,62 @@ async def test_hook_failure_is_recorded(db: AsyncSession) -> None:
     assert not refresher.running
     rows = (await db.execute(select(func.count()).select_from(DailyBar))).scalar_one()
     assert rows > 0
+
+
+async def test_refresh_includes_watched_stocks(db: AsyncSession) -> None:
+    fake = FakeSource([*ALL_SYMBOLS, "ABB.NS"], history_days=10)
+
+    async def extra() -> list[str]:
+        return ["ABB.NS"]
+
+    refresher = MarketRefresher(async_sessionmaker(db.bind), fake, extra_symbols=extra)
+    await refresher.run(today=date(2026, 12, 11))
+    asked = {s for symbols, _, _ in fake.calls for s in symbols}
+    assert "ABB.NS" in asked and "RELIANCE.NS" in asked
+
+
+async def test_load_history_skips_cached_and_runs_once(db: AsyncSession) -> None:
+    fake = FakeSource(["ABB.NS", "RELIANCE.NS"], history_days=10)
+    db.add(
+        DailyBar(
+            source="fake",
+            symbol="RELIANCE.NS",
+            date=date(2026, 12, 10),
+            open=1,
+            high=1,
+            low=1,
+            close=1,
+            adj_close=1,
+            volume=1,
+        )
+    )
+    await db.commit()
+    refresher = MarketRefresher(async_sessionmaker(db.bind), fake)
+    refresher.load_history(["ABB.NS", "RELIANCE.NS"])
+    refresher.load_history(["ABB.NS"])  # already loading: not twice
+    await refresher.wait_history()
+    assert [symbols for symbols, _, _ in fake.calls] == [["ABB.NS"]]
+    rows = await db.execute(select(DailyBar.symbol).where(DailyBar.symbol == "ABB.NS"))
+    assert rows.scalars().first() == "ABB.NS"
+
+
+async def test_load_history_failure_is_logged_and_can_retry(
+    db: AsyncSession, caplog: pytest.LogCaptureFixture
+) -> None:
+    class Flaky(FakeSource):
+        def daily_bars(self, symbols: list[str], start: date, end: date) -> pd.DataFrame:
+            if not self.calls:
+                self.calls.append((sorted(symbols), start, end))
+                raise OSError("Yahoo is down")
+            return super().daily_bars(symbols, start, end)
+
+    fake = Flaky(["ABB.NS"], history_days=10)
+    refresher = MarketRefresher(async_sessionmaker(db.bind), fake)
+    refresher.load_history(["ABB.NS"])
+    await refresher.wait_history()
+    assert "Yahoo is down" in caplog.text
+    refresher.load_history(["ABB.NS"])  # not stuck as "loading"
+    await refresher.wait_history()
+    assert len(fake.calls) == 2
+    rows = await db.execute(select(func.count()).where(DailyBar.symbol == "ABB.NS"))
+    assert rows.scalar_one() > 0

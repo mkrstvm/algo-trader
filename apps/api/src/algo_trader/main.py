@@ -20,12 +20,15 @@ from algo_trader.core.plugins import DataSource, IntradaySource
 from algo_trader.db import CONNECT_TIMEOUT_S, get_engine, make_engine
 from algo_trader.modules.daytrader.routes import router as daytrader_router
 from algo_trader.modules.daytrader.runner import DayTraderRunner
+from algo_trader.modules.market import universe
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
 from algo_trader.modules.market.quotes import PricesJob, utcnow
 from algo_trader.modules.market.routes import router as market_router
 from algo_trader.modules.market.stocks import router as stocks_router
 from algo_trader.modules.screener.routes import router as screener_router
 from algo_trader.modules.screener.service import run_default_screens
+from algo_trader.modules.watchlist.routes import router as watchlist_router
+from algo_trader.modules.watchlist.service import watched_symbols
 
 log = logging.getLogger(__name__)
 
@@ -46,20 +49,31 @@ def create_app(
     # 1-minute prices come from the same source when it has them (Yahoo does).
     intraday = source if isinstance(source, IntradaySource) else None
     now = clock or utcnow
-
-    async def watched() -> list[str]:
-        return []
-
     docs = settings.env != "prod"
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.engine = make_engine(str(settings.database_url))
-        app.state.sessionmaker = async_sessionmaker(app.state.engine, expire_on_commit=False)
+        sessions = async_sessionmaker(app.state.engine, expire_on_commit=False)
+        app.state.sessionmaker = sessions
+
+        # The market module learns which stocks are watched from these, not from the tables.
+        async def watched() -> list[str]:
+            async with sessions() as session:
+                return await watched_symbols(session)
+
+        async def watched_outside_nifty50() -> list[str]:
+            nifty50 = set(universe.nifty50())
+            return [y for y in map(universe.yahoo, await watched()) if y not in nifty50]
+
         app.state.refresher = MarketRefresher(
-            app.state.sessionmaker, source, clock=now, after_refresh=run_default_screens
+            sessions,
+            source,
+            clock=now,
+            after_refresh=run_default_screens,
+            extra_symbols=watched_outside_nifty50,
         )
-        app.state.prices = PricesJob(app.state.sessionmaker, intraday, watched, clock=now)
+        app.state.prices = PricesJob(sessions, intraday, watched, clock=now)
         app.state.daytrader = DayTraderRunner(
             app.state.sessionmaker,
             settings.daytrader_dir.resolve(),
@@ -96,6 +110,7 @@ def create_app(
     app.include_router(stocks_router)
     app.include_router(screener_router)
     app.include_router(daytrader_router)
+    app.include_router(watchlist_router)
 
     @app.get("/api/health", response_model=Health, responses={503: {"model": Health}})
     async def health(

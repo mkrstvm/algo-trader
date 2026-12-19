@@ -12,10 +12,12 @@ from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from algo_trader.core.plugins import DataSource
 from algo_trader.modules.market import universe
+from algo_trader.modules.market.models import DailyBar
 from algo_trader.modules.market.quotes import PricesJob
 from algo_trader.modules.market.service import RefreshResult, refresh
 
@@ -38,10 +40,15 @@ class RefreshStatus:
 
 # Runs after each successful refresh (main.py: both screens with default params).
 type AfterRefresh = Callable[[async_sessionmaker[AsyncSession], str], Awaitable[None]]
+type Symbols = Callable[[], Awaitable[list[str]]]
 
 
 def market_symbols() -> list[str]:
     return [*universe.nifty50(), universe.BENCHMARK]
+
+
+async def no_symbols() -> list[str]:
+    return []
 
 
 class MarketRefresher:
@@ -52,14 +59,19 @@ class MarketRefresher:
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         after_refresh: AfterRefresh | None = None,
+        extra_symbols: Symbols = no_symbols,
     ) -> None:
         self.after_refresh = after_refresh
+        # Yahoo symbols refreshed with the Nifty 50 (main.py: watched stocks outside it).
+        self.extra_symbols = extra_symbols
         self.sessionmaker = sessionmaker
         self.source = source
         self.clock = clock
         self.last: RefreshStatus | None = None
         self._running = False
         self._task: asyncio.Task[None] | None = None
+        self._history: set[str] = set()  # Yahoo symbols whose history is loading
+        self._history_tasks: set[asyncio.Task[None]] = set()
 
     @property
     def running(self) -> bool:
@@ -101,8 +113,9 @@ class MarketRefresher:
         self.last = status
         try:
             day = today or self.clock().astimezone(IST).date()
+            symbols = list(dict.fromkeys([*market_symbols(), *await self.extra_symbols()]))
             async with self.sessionmaker() as session:
-                result = await refresh(session, self.source, market_symbols(), day)
+                result = await refresh(session, self.source, symbols, day)
             status.result = result
             if self.after_refresh is not None:
                 try:
@@ -125,6 +138,42 @@ class MarketRefresher:
         finally:
             status.finished_at = self.clock()
             self._running = False
+
+    def load_history(self, symbols: list[str]) -> None:
+        """Fetch, in the background, the daily history of Yahoo symbols that have none yet.
+
+        Symbols already loading are skipped. Failures are logged; asking again retries.
+        """
+        todo = [s for s in dict.fromkeys(symbols) if s not in self._history]
+        if not todo:
+            return
+        self._history.update(todo)
+        task = asyncio.create_task(self._load_history(todo))
+        self._history_tasks.add(task)
+        task.add_done_callback(self._history_tasks.discard)
+
+    async def _load_history(self, symbols: list[str]) -> None:
+        try:
+            async with self.sessionmaker() as session:
+                cached = await session.scalars(
+                    select(DailyBar.symbol)
+                    .where(DailyBar.source == self.source.id, DailyBar.symbol.in_(symbols))
+                    .distinct()
+                )
+                missing = sorted(set(symbols) - set(cached))
+                if missing:
+                    day = self.clock().astimezone(IST).date()
+                    result = await refresh(session, self.source, missing, day)
+                    log.info("history: %d rows for %s", result.rows_written, missing)
+        except Exception:
+            log.exception("history: loading %s failed", symbols)
+        finally:
+            self._history.difference_update(symbols)
+
+    async def wait_history(self) -> None:
+        """Wait for background history loads (tests)."""
+        while self._history_tasks:
+            await asyncio.gather(*self._history_tasks)
 
 
 def make_scheduler(refresher: MarketRefresher, prices: PricesJob | None = None) -> AsyncIOScheduler:
