@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { idleStatus, today } from "../fixtures";
+import { oneList } from "../marketFixtures";
 import { Status, renderAt, stubApi } from "../test-utils";
 
 const NO_DATA = new Status(409, { detail: "No market data yet. Run a refresh first." });
@@ -14,7 +15,7 @@ afterEach(() => {
 describe("Today", () => {
   it("renders both lists with reasons and notes", async () => {
     stubApi({ "GET /api/screens/today": today });
-    renderAt("/");
+    renderAt("/picks");
 
     expect(await screen.findByRole("heading", { name: "Today", level: 1 })).toBeInTheDocument();
     expect(await screen.findByText("As of 11 Dec 2026")).toBeInTheDocument();
@@ -44,7 +45,7 @@ describe("Today", () => {
 
   it("with no data shows the refresh prompt", async () => {
     stubApi({ "GET /api/screens/today": NO_DATA });
-    renderAt("/");
+    renderAt("/picks");
 
     expect(await screen.findByText("No market data yet")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -60,7 +61,7 @@ describe("Today", () => {
       "POST /api/market/refresh": new Status(202, { status: "started" }),
       "GET /api/market/status": () => ({ ...idleStatus, running }),
     });
-    renderAt("/");
+    renderAt("/picks");
     await screen.findByText("No market data yet");
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
@@ -102,11 +103,25 @@ describe("Today", () => {
         },
       },
     });
-    renderAt("/");
+    renderAt("/picks");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Refresh prices" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The refresh failed: Yahoo returned no data",
+    );
+  });
+
+  it("adds a pick to the watchlist", async () => {
+    stubApi({ "GET /api/screens/today": today, "GET /api/watchlists": oneList });
+    renderAt("/picks");
+    const pullback = await screen.findByRole("region", { name: "Pullback in an uptrend" });
+    const first = within(pullback).getAllByRole("listitem")[0] as HTMLElement;
+    expect(
+      await within(first).findByRole("button", { name: "Add to watchlist (ALPHA)" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All strategies" })).toHaveAttribute(
+      "href",
+      "/strategies",
     );
   });
 });

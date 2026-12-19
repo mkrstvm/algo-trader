@@ -11,6 +11,7 @@ import DayTraderPage from "./pages/DayTraderPage";
 import DayTraderRunPage from "./pages/DayTraderRunPage";
 import DayTraderSkillPage from "./pages/DayTraderSkillPage";
 import HealthPage from "./pages/HealthPage";
+import HomePage from "./pages/HomePage";
 import PickPage from "./pages/PickPage";
 import PluginsPage from "./pages/PluginsPage";
 import StockPage from "./pages/StockPage";
@@ -23,7 +24,8 @@ const rootRoute = createRootRoute({ component: Layout });
 // One createRoute call per path: a shared helper taking `path: string` would erase the literal
 // paths that make <Link to> and useParams type-checked.
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: "/", component: TodayPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/", component: HomePage }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/picks", component: TodayPage }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/runs/$runId/$symbol",

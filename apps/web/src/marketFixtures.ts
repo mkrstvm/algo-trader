@@ -70,7 +70,23 @@ export const closedSession: SessionOut = {
   label: "Closed · opens 9:15 am Monday",
 };
 
-export const staleSession: SessionOut = { ...openSession, stale: true };
+export const staleSession: SessionOut = {
+  ...openSession,
+  stale: true,
+  last_update_at: "2026-12-18T06:12:30Z", // 11:42 am
+};
+
+export const abbHit = { symbol: "ABB", name: "ABB India Ltd.", industry: "Capital Goods" };
+
+export const abbQuote: QuoteOut = {
+  ...relianceQuote,
+  symbol: "ABB",
+  name: "ABB India Ltd.",
+  price: 5120,
+  prev_close: 5100,
+  change: 20,
+  change_pct: 0.0039,
+};
 
 /** Daily closes for the month to 17 Dec 2026, rising from 1,240.50. */
 const monthPoints = Array.from({ length: 22 }, (_, i) => {

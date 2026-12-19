@@ -1,5 +1,6 @@
 import { ApiError, api, type ScreenRunOut } from "@algo-trader/api-client";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 
 import { PickList } from "../components/PickList";
 import { QueryState } from "../components/QueryState";
@@ -53,6 +54,12 @@ export default function TodayPage() {
           )}
         </QueryState>
       )}
+      <Link
+        to="/strategies"
+        className="inline-flex min-h-11 items-center text-sm text-marigold underline-offset-2 hover:underline"
+      >
+        All strategies
+      </Link>
     </Page>
   );
 }

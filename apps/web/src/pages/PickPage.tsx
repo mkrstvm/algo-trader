@@ -161,7 +161,7 @@ function PriceChart({ symbol }: { symbol: string }) {
 function BackLink() {
   return (
     <Link
-      to="/"
+      to="/picks"
       className="inline-flex min-h-11 items-center text-sm text-marigold underline-offset-2 hover:underline"
     >
       Back to Today

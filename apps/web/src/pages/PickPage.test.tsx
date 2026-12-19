@@ -35,7 +35,7 @@ describe("Pick detail", () => {
         "It ended 1.9% above its 50-day average and 8.3% above its 200-day average.",
     );
     expect(screen.getByRole("img", { name: /Adjusted close went from/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to Today" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Back to Today" })).toHaveAttribute("href", "/picks");
     expect(screen.getByRole("link", { name: "Live price and day by day" })).toHaveAttribute(
       "href",
       "/stocks/ALPHA",
