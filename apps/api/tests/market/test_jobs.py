@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
+from algo_trader.modules.market.jobs import MarketRefresher, final_day, make_scheduler
 from algo_trader.modules.market.models import DailyBar
 from tests.market.conftest import ALL_SYMBOLS, small_fake
 from tests.market.fakes import Clock, FakeSource
@@ -20,16 +20,38 @@ def test_scheduler_job_is_1630_ist_weekdays(db: AsyncSession) -> None:
     assert str(job.trigger.timezone) == "Asia/Kolkata"
 
 
-async def test_today_is_the_ist_date(db: AsyncSession) -> None:
-    """20:00 UTC on 13 Dec is already 14 Dec in India."""
+@pytest.mark.parametrize(
+    ("now", "day"),
+    [
+        (datetime(2026, 12, 18, 10, 29, tzinfo=UTC), date(2026, 12, 17)),  # 15:59 in India
+        (datetime(2026, 12, 18, 10, 30, tzinfo=UTC), date(2026, 12, 18)),  # 16:00 in India
+        (datetime(2026, 12, 14, 11, 0, tzinfo=UTC), date(2026, 12, 14)),  # 16:30 in India
+        (datetime(2026, 12, 13, 20, 0, tzinfo=UTC), date(2026, 12, 13)),  # 01:30 on 14 Dec
+    ],
+)
+def test_a_day_is_final_from_four_pm_in_india(now: datetime, day: date) -> None:
+    assert final_day(now) == day
+
+
+async def test_refresh_stops_at_the_last_final_day(db: AsyncSession) -> None:
+    """11:00 in India on 18 Dec: 18 Dec's daily bar isn't final yet, so it isn't stored."""
     fake = small_fake()
     refresher = MarketRefresher(
         async_sessionmaker(db.bind),
         fake,
-        clock=lambda: datetime(2026, 12, 13, 20, 0, tzinfo=UTC),
+        clock=lambda: datetime(2026, 12, 18, 5, 30, tzinfo=UTC),
     )
     await refresher.run()
-    assert {end for _, _, end in fake.calls} == {date(2026, 12, 14)}
+    assert {end for _, _, end in fake.calls} == {date(2026, 12, 17)}
+
+
+async def test_load_history_stops_at_the_last_final_day(db: AsyncSession) -> None:
+    fake = FakeSource(["ABB.NS"], history_days=10)
+    clock = Clock(datetime(2026, 12, 18, 5, 0, tzinfo=UTC))  # 10:30 in India
+    refresher = MarketRefresher(async_sessionmaker(db.bind), fake, clock=clock)
+    refresher.load_history(["ABB.NS"])
+    await refresher.wait_history()
+    assert {end for _, _, end in fake.calls} == {date(2026, 12, 17)}
 
 
 async def test_refresh_runs_hook_after_bars_are_saved(db: AsyncSession) -> None:

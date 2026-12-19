@@ -7,7 +7,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -26,6 +26,9 @@ log = logging.getLogger(__name__)
 IST = ZoneInfo("Asia/Kolkata")
 # A stock's history load is tried at most this often (a page showing it polls every few seconds).
 HISTORY_RETRY = timedelta(minutes=5)
+# A day's daily bar is final once NSE's closing and post-close sessions are over. Before then the
+# day's prices are the 1-minute quotes, never a half-made daily bar.
+DAY_FINAL_AT = time(16, 0)
 
 
 class RefreshBusy(Exception):
@@ -43,6 +46,12 @@ class RefreshStatus:
 # Runs after each successful refresh (main.py: both screens with default params).
 type AfterRefresh = Callable[[async_sessionmaker[AsyncSession], str], Awaitable[None]]
 type Symbols = Callable[[], Awaitable[list[str]]]
+
+
+def final_day(now: datetime) -> date:
+    """The last day whose daily bar is final: today in India from DAY_FINAL_AT, else yesterday."""
+    t = now.astimezone(IST)
+    return t.date() if t.time() >= DAY_FINAL_AT else t.date() - timedelta(days=1)
 
 
 def market_symbols() -> list[str]:
@@ -115,7 +124,7 @@ class MarketRefresher:
         status = RefreshStatus(started_at=self.clock())
         self.last = status
         try:
-            day = today or self.clock().astimezone(IST).date()
+            day = today or final_day(self.clock())
             symbols = list(dict.fromkeys([*market_symbols(), *await self.extra_symbols()]))
             async with self.sessionmaker() as session:
                 result = await refresh(session, self.source, symbols, day)
@@ -174,7 +183,7 @@ class MarketRefresher:
                 )
                 missing = sorted(set(symbols) - set(cached))
                 if missing:
-                    day = self.clock().astimezone(IST).date()
+                    day = final_day(self.clock())
                     result = await refresh(session, self.source, missing, day)
                     log.info("history: %d rows for %s", result.rows_written, missing)
         except Exception:

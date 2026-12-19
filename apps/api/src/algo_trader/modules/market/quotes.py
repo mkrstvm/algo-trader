@@ -57,8 +57,10 @@ def should_run(now: datetime) -> bool:
 class QuoteView:
     """A stock's latest price, wherever it came from.
 
-    kind "minute": the latest 1-minute bar (as_of is its start). kind "close": no 1-minute price,
-    so the latest daily close (close_date is its day). kind "none": no price at all yet.
+    kind "minute": the latest 1-minute bar (as_of is its start), from a day after the latest daily
+    close. kind "close": the latest daily close (close_date is its day), when there is no newer
+    1-minute price; after the 16:30 refresh it is the exchange's close for the day. kind "none":
+    no price at all yet.
     """
 
     symbol: str
@@ -220,7 +222,9 @@ async def load_quotes(
         closes = daily.get(s, [])
         q = quotes.get(s)
         day = q.bar_at.astimezone(IST).date() if q is not None else None
-        if q is not None and day is not None and (not closes or closes[0][0] <= day):
+        # A daily bar exists only once its day is final (jobs.final_day): then the exchange's
+        # close wins over the day's last 1-minute price.
+        if q is not None and day is not None and (not closes or closes[0][0] < day):
             prev = next((c for d, c, *_ in closes if d < day), None)
             out[s] = QuoteView(
                 s, q.price, prev, q.open, q.high, q.low, q.volume, q.bar_at, None, "minute"

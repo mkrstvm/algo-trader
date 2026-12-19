@@ -69,3 +69,12 @@ def test_stock_normalises_and_knows_names() -> None:
     assert tcs == universe.Stock("TCS", "Tata Consultancy Services Ltd.", "Information Technology")
     assert universe.stock("NOPE") is None
     assert universe.stock("^NSEI") is None
+
+
+def test_names_cover_the_nifty500_and_keep_nifty50_names() -> None:
+    names = universe.names()
+    # A watched stock outside the Nifty 50 is cached too, so it needs its name.
+    assert names["ABB.NS"] == "ABB India Ltd."
+    assert names["RELIANCE.NS"] == "Reliance Industries Ltd."
+    assert names[universe.BENCHMARK] == "Nifty 50"
+    assert all(s in names for s in universe.nifty500())

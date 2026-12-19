@@ -269,12 +269,8 @@ async def test_load_quotes_falls_back_to_daily_close(db: AsyncSession) -> None:
 
 
 async def test_prev_close_is_last_daily_close_before_session(db: AsyncSession) -> None:
-    # The 16:30 refresh has already stored 18 Dec: the previous close is still 17 Dec's.
-    await add_daily(
-        db,
-        "RELIANCE.NS",
-        {date(2026, 12, 16): 1200, date(2026, 12, 17): 1250, date(2026, 12, 18): 1270},
-    )
+    # During the session the daily cache ends on 17 Dec, the previous close.
+    await add_daily(db, "RELIANCE.NS", {date(2026, 12, 16): 1200, date(2026, 12, 17): 1250})
     await store_bars(
         db, "fake", minute_bars("RELIANCE", ist(18, 9, 15), [1260, 1275]), ist(18, 9, 17)
     )
@@ -284,6 +280,28 @@ async def test_prev_close_is_last_daily_close_before_session(db: AsyncSession) -
     assert (q.open, q.high, q.low, q.volume) == (1259, 1276, 1258, 300)
     assert q.change == 25
     assert q.change_pct == pytest.approx(0.02)
+
+
+async def test_the_days_official_close_replaces_its_last_minute(db: AsyncSession) -> None:
+    # After the 16:30 refresh, 18 Dec's daily bar is the exchange's close: it wins over the
+    # last 1-minute price, so the header, the day-by-day table and P&L agree.
+    await add_daily(
+        db,
+        "RELIANCE.NS",
+        {date(2026, 12, 16): 1200, date(2026, 12, 17): 1250, date(2026, 12, 18): 1270},
+    )
+    await store_bars(
+        db, "fake", minute_bars("RELIANCE", ist(18, 15, 28), [1260, 1275]), ist(18, 15, 31)
+    )
+    q = (await load_quotes(db, "fake", ["RELIANCE"]))["RELIANCE"]
+    assert (q.kind, q.price, q.prev_close, q.close_date, q.as_of) == (
+        "close",
+        1270,
+        1250,
+        date(2026, 12, 18),
+        None,
+    )
+    assert (q.open, q.high, q.low) == (1270, 1275, 1265)
 
 
 async def test_no_history_gives_none(db: AsyncSession) -> None:

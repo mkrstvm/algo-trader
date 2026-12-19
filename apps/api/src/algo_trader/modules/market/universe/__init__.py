@@ -32,8 +32,9 @@ def nifty50() -> list[str]:
 
 
 def names() -> dict[str, str]:
-    """Company name by Yahoo symbol."""
-    return {row["symbol"]: row["name"] for row in _load("nifty50")} | {BENCHMARK: "Nifty 50"}
+    """Company name by Yahoo symbol: the Nifty 500 (watched stocks are cached too), the Nifty 50."""
+    wide = {row["symbol"]: row["name"] for row in _load("nifty500")}
+    return wide | {row["symbol"]: row["name"] for row in _load("nifty50")} | {BENCHMARK: "Nifty 50"}
 
 
 def nifty500() -> list[str]:
