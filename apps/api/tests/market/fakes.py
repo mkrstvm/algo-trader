@@ -10,6 +10,16 @@ from algo_trader.core.plugins import BAR_COLUMNS, INTRADAY_COLUMNS
 TODAY = date(2026, 12, 11)  # a Friday
 
 
+class Clock:
+    """A clock the test moves by setting `now`."""
+
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
 class FakeSource:
     """In-memory data source: bars for each symbol on weekdays, up to `until`."""
 

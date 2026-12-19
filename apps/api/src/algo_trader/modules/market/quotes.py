@@ -31,6 +31,11 @@ WINDOW = (time(9, 14), time(15, 35))
 # Minutes to wait before the next scheduled try after the 1st, 2nd, 3rd and later failures.
 BACKOFF_MINUTES = (2, 4, 8, 15)
 KEEP_DAYS = 7
+# A stock on screen (a stock page, a list of picks) is fetched with the watched stocks until
+# this long after it was last asked for.
+VIEWED_FOR = timedelta(minutes=10)
+# An on-demand fetch asks Yahoo for a stock at most this often, however often pages poll.
+ON_DEMAND_EVERY = timedelta(minutes=5)
 BAR_FIELDS = ("open", "high", "low", "close", "volume")
 QUOTE_FIELDS = ("source", "price", "open", "high", "low", "volume", "bar_at", "fetched_at")
 
@@ -289,6 +294,20 @@ class PricesJob:
         self._failures = 0
         self._pruned_on: date | None = None
         self._tasks: set[asyncio.Task[None]] = set()
+        self._viewed: dict[str, datetime] = {}  # stock -> when a page last asked for it
+        self._asked: dict[str, datetime] = {}  # stock -> its last on-demand fetch
+
+    def viewed(self, symbols: list[str]) -> None:
+        """A page is showing these stocks: fetch them with the watched ones for a while."""
+        now = self.clock()
+        for s in symbols:
+            self._viewed[s] = now
+
+    def recently_viewed(self) -> list[str]:
+        """Stocks shown in the last VIEWED_FOR, in the order first shown."""
+        now = self.clock()
+        self._viewed = {s: t for s, t in self._viewed.items() if now - t <= VIEWED_FOR}
+        return list(self._viewed)
 
     def _backing_off(self, now: datetime) -> bool:
         return self.retry_at is not None and now < self.retry_at
@@ -325,7 +344,8 @@ class PricesJob:
         now = self.clock()
         self.last_run_at = now
         try:
-            wanted = list(dict.fromkeys([*await self.symbols(), universe.BENCHMARK]))
+            watched = await self.symbols()
+            wanted = list(dict.fromkeys([*watched, *self.recently_viewed(), universe.BENCHMARK]))
             stored = await self._fetch(wanted, now)
             if not stored:
                 raise NoPrices("No prices came back from Yahoo.")
@@ -361,9 +381,22 @@ class PricesJob:
         return [s for s in symbols if s in stored]
 
     def fetch_soon(self, symbols: list[str]) -> None:
-        """Fetch these stocks in the background (a stock just added or viewed with no price)."""
-        if self.source is None or not symbols or self.running or self._backing_off(self.clock()):
+        """Fetch these stocks in the background (a stock just added or viewed with no price).
+
+        Each stock at most once per ON_DEMAND_EVERY: Yahoo may have nothing for it.
+        """
+        now = self.clock()
+        if self.source is None or self.running or self._backing_off(now):
             return
+        symbols = [
+            s
+            for s in dict.fromkeys(symbols)
+            if s not in self._asked or now - self._asked[s] >= ON_DEMAND_EVERY
+        ]
+        if not symbols:
+            return
+        for s in symbols:
+            self._asked[s] = now
 
         async def background() -> None:
             try:

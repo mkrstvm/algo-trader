@@ -7,7 +7,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -24,6 +24,8 @@ from algo_trader.modules.market.service import RefreshResult, refresh
 log = logging.getLogger(__name__)
 
 IST = ZoneInfo("Asia/Kolkata")
+# A stock's history load is tried at most this often (a page showing it polls every few seconds).
+HISTORY_RETRY = timedelta(minutes=5)
 
 
 class RefreshBusy(Exception):
@@ -72,6 +74,7 @@ class MarketRefresher:
         self._task: asyncio.Task[None] | None = None
         self._history: set[str] = set()  # Yahoo symbols whose history is loading
         self._history_tasks: set[asyncio.Task[None]] = set()
+        self._history_tried: dict[str, datetime] = {}  # Yahoo symbol -> its last load
 
     @property
     def running(self) -> bool:
@@ -142,12 +145,21 @@ class MarketRefresher:
     def load_history(self, symbols: list[str]) -> None:
         """Fetch, in the background, the daily history of Yahoo symbols that have none yet.
 
-        Symbols already loading are skipped. Failures are logged; asking again retries.
+        Symbols already loading, or tried in the last HISTORY_RETRY, are skipped. Failures are
+        logged, and asking again after HISTORY_RETRY retries.
         """
-        todo = [s for s in dict.fromkeys(symbols) if s not in self._history]
+        now = self.clock()
+        todo = [
+            s
+            for s in dict.fromkeys(symbols)
+            if s not in self._history
+            and (s not in self._history_tried or now - self._history_tried[s] >= HISTORY_RETRY)
+        ]
         if not todo:
             return
         self._history.update(todo)
+        for s in todo:
+            self._history_tried[s] = now
         task = asyncio.create_task(self._load_history(todo))
         self._history_tasks.add(task)
         task.add_done_callback(self._history_tasks.discard)

@@ -1,52 +1,15 @@
 """Quotes and the market session over HTTP (Mock Trading Design §7.2, §7.9)."""
 
-from collections.abc import AsyncIterator
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
 
 import pandas as pd
 import pytest
-from asgi_lifespan import LifespanManager
-from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from algo_trader.main import create_app
 from algo_trader.modules.market.models import DailyBar
 from algo_trader.modules.market.quotes import store_bars
-from tests.conftest import make_settings
+from tests.market.conftest import IST, NOW, AppClient, record_fetches
 from tests.market.fakes import FakeSource, minute_bars
-
-IST = ZoneInfo("Asia/Kolkata")
-NOW = datetime(2026, 12, 18, 11, 0, tzinfo=IST)  # a Friday, market open
-
-type AppClient = tuple[FastAPI, AsyncClient]
-
-
-@pytest.fixture
-async def app_client(db: AsyncSession, migrated_url: str) -> AsyncIterator[AppClient]:
-    app = create_app(
-        make_settings(database_url=migrated_url), data_source=FakeSource([]), clock=lambda: NOW
-    )
-    async with (
-        LifespanManager(app),
-        AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c,
-    ):
-        yield app, c
-
-
-class Recorder:
-    def __init__(self) -> None:
-        self.calls: list[list[str]] = []
-
-    def __call__(self, symbols: list[str]) -> None:
-        self.calls.append(list(symbols))
-
-
-def record_fetches(app: FastAPI) -> Recorder:
-    rec = Recorder()
-    app.state.prices.fetch_soon = rec
-    return rec
 
 
 async def seed(db: AsyncSession) -> None:

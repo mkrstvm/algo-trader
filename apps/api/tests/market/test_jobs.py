@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
 from algo_trader.modules.market.models import DailyBar
 from tests.market.conftest import ALL_SYMBOLS, small_fake
-from tests.market.fakes import FakeSource
+from tests.market.fakes import Clock, FakeSource
 
 
 def test_scheduler_job_is_1630_ist_weekdays(db: AsyncSession) -> None:
@@ -98,7 +98,7 @@ async def test_load_history_skips_cached_and_runs_once(db: AsyncSession) -> None
     assert rows.scalars().first() == "ABB.NS"
 
 
-async def test_load_history_failure_is_logged_and_can_retry(
+async def test_load_history_failure_is_logged_and_retried_after_five_minutes(
     db: AsyncSession, caplog: pytest.LogCaptureFixture
 ) -> None:
     class Flaky(FakeSource):
@@ -109,11 +109,16 @@ async def test_load_history_failure_is_logged_and_can_retry(
             return super().daily_bars(symbols, start, end)
 
     fake = Flaky(["ABB.NS"], history_days=10)
-    refresher = MarketRefresher(async_sessionmaker(db.bind), fake)
+    clock = Clock(datetime(2026, 12, 18, 5, 0, tzinfo=UTC))
+    refresher = MarketRefresher(async_sessionmaker(db.bind), fake, clock=clock)
     refresher.load_history(["ABB.NS"])
     await refresher.wait_history()
     assert "Yahoo is down" in caplog.text
-    refresher.load_history(["ABB.NS"])  # not stuck as "loading"
+    refresher.load_history(["ABB.NS"])  # the page asks again at once: not yet
+    await refresher.wait_history()
+    assert len(fake.calls) == 1
+    clock.now = datetime(2026, 12, 18, 5, 5, tzinfo=UTC)
+    refresher.load_history(["ABB.NS"])
     await refresher.wait_history()
     assert len(fake.calls) == 2
     rows = await db.execute(select(func.count()).where(DailyBar.symbol == "ABB.NS"))

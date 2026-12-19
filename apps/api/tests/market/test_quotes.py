@@ -21,7 +21,7 @@ from algo_trader.modules.market.quotes import (
     store_bars,
 )
 from tests.market.conftest import small_fake
-from tests.market.fakes import BlockingIntraday, FakeIntraday, minute_bars
+from tests.market.fakes import BlockingIntraday, Clock, FakeIntraday, minute_bars
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -29,14 +29,6 @@ IST = ZoneInfo("Asia/Kolkata")
 def ist(d: int, h: int, m: int, s: int = 0) -> datetime:
     """A time in December 2026, in India. 18 Dec is a Friday, 21 Dec a Monday."""
     return datetime(2026, 12, d, h, m, s, tzinfo=IST)
-
-
-class Clock:
-    def __init__(self, now: datetime) -> None:
-        self.now = now
-
-    def __call__(self) -> datetime:
-        return self.now
 
 
 def provider(*symbols: str) -> Callable[[], Awaitable[list[str]]]:
@@ -217,6 +209,41 @@ async def test_fetch_soon_waits_out_the_backoff(db: AsyncSession) -> None:
     job.fetch_soon(["TCS"])
     await job.wait()
     assert fake.calls == [["^NSEI"]]
+
+
+async def test_fetch_soon_asks_once_per_five_minutes(db: AsyncSession) -> None:
+    """A stock Yahoo has nothing for isn't asked for again on every poll of the page."""
+    fake = FakeIntraday()
+    clock = Clock(ist(18, 10, 0))
+    job = PricesJob(async_sessionmaker(db.bind), fake, provider(), clock=clock)
+    job.fetch_soon(["ABB"])
+    await job.wait()
+    job.fetch_soon(["ABB", "TCS"])  # ABB was just asked for
+    await job.wait()
+    clock.now = ist(18, 10, 5)
+    job.fetch_soon(["ABB"])
+    await job.wait()
+    assert fake.calls == [["ABB.NS"], ["TCS.NS"], ["ABB.NS"]]
+
+
+async def test_viewed_stocks_join_the_job_for_ten_minutes(db: AsyncSession) -> None:
+    fake = FakeIntraday(
+        pd.concat(
+            [
+                minute_bars("TCS.NS", ist(18, 9, 15), [3500]),
+                minute_bars("M&M.NS", ist(18, 9, 15), [3000]),
+            ]
+        )
+    )
+    clock = Clock(ist(18, 10, 0))
+    job = PricesJob(async_sessionmaker(db.bind), fake, provider("M&M"), clock=clock)
+    job.viewed(["TCS", "M&M"])
+    assert await job.run() == ["M&M", "TCS"]
+    clock.now = ist(18, 10, 10)
+    assert job.recently_viewed() == ["TCS", "M&M"]
+    clock.now = ist(18, 10, 11)
+    assert await job.run() == ["M&M"]
+    assert fake.calls == [["M&M.NS", "TCS.NS", "^NSEI"], ["M&M.NS", "^NSEI"]]
 
 
 async def test_without_a_source_nothing_runs(db: AsyncSession) -> None:
