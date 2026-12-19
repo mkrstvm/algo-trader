@@ -16,14 +16,26 @@ const AXIS_TEXT = "#9aa8b4"; // mist
 
 type Row<K extends string> = { date: string } & Partial<Record<K, number | null>>;
 
-const monthTick = new Intl.DateTimeFormat("en-GB", {
+const dayMonth = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
   month: "short",
-  year: "2-digit",
   timeZone: "Asia/Kolkata",
 });
+const monthYear = new Intl.DateTimeFormat("en-GB", {
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Kolkata",
+});
+const SHORT_RANGE_DAYS = 92;
 
-function tickDate(iso: string): string {
-  return monthTick.format(new Date(`${iso}T00:00:00+05:30`));
+/**
+ * Axis labels for trading days (YYYY-MM-DD): "18 Nov" over three months or less, else "Dec 2026".
+ * Never "Dec 26", which reads as a day.
+ */
+export function dayTicks(first: string, last: string): (iso: string) => string {
+  const span = (Date.parse(last) - Date.parse(first)) / 86_400_000;
+  const f = span <= SHORT_RANGE_DAYS ? dayMonth : monthYear;
+  return (iso) => f.format(new Date(`${iso}T00:00:00+05:30`));
 }
 
 /** "days": rows are trading days (YYYY-MM-DD). "minutes": rows are times within one session. */
@@ -50,6 +62,7 @@ export default function TimeChart<K extends string>({
   axis?: Axis;
 }) {
   const label = axis === "minutes" ? time : day;
+  const tick = axis === "minutes" ? time : dayTicks(rows[0]?.date ?? "", rows.at(-1)?.date ?? "");
   return (
     <figure className="space-y-3">
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-mist">
@@ -70,7 +83,7 @@ export default function TimeChart<K extends string>({
             <CartesianGrid vertical={false} stroke={GRID} strokeWidth={1} />
             <XAxis
               dataKey="date"
-              tickFormatter={axis === "minutes" ? time : tickDate}
+              tickFormatter={tick}
               tick={{ fill: AXIS_TEXT, fontSize: 12 }}
               axisLine={{ stroke: GRID }}
               tickLine={false}
