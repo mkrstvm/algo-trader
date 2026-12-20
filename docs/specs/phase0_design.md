@@ -30,8 +30,10 @@ on past dates compared with the Nifty 50.
 6. Code on GitHub in small, reviewable steps (one branch and PR per milestone).
 
 **Non-goals (Phase 0)**
-- No orders of any kind, paper or real. Paper trading arrives with the broker plugins (Phase 1).
-- No intraday or real-time data. Phase 0 uses daily candles only.
+- No orders of any kind in Phase 0, paper or real. Practice trading arrives in M7 (see the
+  [Mock Trading Design](mock_trading_design.md)).
+- No intraday or real-time data in Phase 0, which uses daily candles only. Delayed 1-minute prices
+  arrive in M6.
 - No sign-in and no deployment. It runs on the Mac with Docker Compose. Sign-in (passkeys, as in
   AssetNest) is a hard requirement before any deploy.
 - No fundamentals (P/E, ROE, debt). Yahoo's fundamentals for NSE stocks are patchy. They can come later as
@@ -56,7 +58,8 @@ on past dates compared with the Nifty 50.
 - **Later deploy:** its **own** Lightsail instance (Singapore), not the AssetNest box. Zerodha requires a
   static IP registered for API orders, and trading jobs must stay away from the finance vault.
 - **Market:** NSE, prices in INR, IST market hours. The owner may be an NRI; if so, Zerodha allows
-  **delivery (CNC) only, no intraday**. Phase 2 strategies must respect this.
+  **delivery (CNC) only, no intraday** for real orders, and Phase 2 strategies must respect this.
+  Practice trades (M7) may be intraday.
 
 ## 4. Approaches considered
 
@@ -120,8 +123,8 @@ class Broker(Protocol):               # defined now, implemented in Phase 1–2;
 
 **Adding a strategy** means writing one file and adding one line to the registry. The UI builds the
 parameters form from the `params` model, so it needs no UI code. The same goes for a data source or
-broker. The existing `~/algo-paper-trader` code (paper broker with Zerodha-like charges, Kite adapter,
-EMA/VWAP intraday strategy) moves into `plugins/` in Phase 1.
+broker. The paper broker is now the in-app practice broker of the [Mock Trading Design](mock_trading_design.md)
+§6 (M7), with Zerodha-style charges; the Kite adapter waits for Phase 2.
 
 ### 5.2 Data
 
@@ -233,11 +236,16 @@ Formats follow AssetNest's content guidelines: `₹1,25,000`, `12 Dec 2026`, 12-
 | M2 | Strategy framework + both strategies + screener runs + API | `GET /api/screens/today` returns both top 5 lists with reasons; look-ahead tests pass |
 | M3 | Backtest engine + API | A backtest of each strategy completes with summary metrics |
 | M4 | Web UI: Today, pick detail, Strategies, Backtests, Plugins; installable | Usable on an iPhone-sized screen; Playwright smoke test |
+| M5 | Day trader: the India Day Trader skills, paper only | Each skill runs from the app and shows its report |
+| M6 | Watchlists and delayed prices: Nifty 500 search, stock page, day by day, broker layout; backtests removed | Watched stocks update every minute in market hours; phone and computer e2e |
+| M7 | Practice broker: Savings account, orders (market, limit, stop-loss; CNC and MIS), portfolio and P&L | Buy and sell with practice money; charges and P&L match the design's worked examples |
 
 **Later:**
-- **Phase 1:** paper broker and the existing EMA strategy moved into `plugins/`; sign-in.
+- **Phase 1:** M6 and M7 (see the [Mock Trading Design](mock_trading_design.md)). Sign-in is still
+  required before any deploy.
 - **Deploy:** its own Lightsail instance with a static IP, and Caddy.
 - **M5 Day trader** (owner's request, 17 Dec 2026): the India Day Trader skills run on paper from the app. See [Day Trader Design](day_trader_design.md).
+- **M3 backtests were removed in M6** at the owner's request (18 Dec 2026).
 - **Phase 2:** Kite data and broker plugins, with a real-money switch and limits.
 
 Each milestone gets a detailed plan in `docs/plans/` before coding. Test first, as in AssetNest.

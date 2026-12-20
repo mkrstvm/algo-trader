@@ -4,16 +4,17 @@ Guidance for Claude (and any developer) working in this repository.
 
 ## What this is
 
-Algo Trader is a personal **strategy playground** for one owner. It tries trading ideas on real NSE market data with no money at risk, shows the picks with their reasons, and backtests them against the Nifty 50. Later, a proven strategy can be pointed at a real Zerodha account. Data sources, strategies and brokers are **plugins**: adding one must not mean rewriting the app.
+Algo Trader is a personal **strategy playground** for one owner. It is a practice broker for NSE stocks: watchlists with delayed real prices, each day's price and change, and (from M7) practice trades with practice money. The strategies shortlist stocks and show each pick with its reasons, with no money at risk. Later, a proven strategy can be pointed at a real Zerodha account. Data sources, strategies and brokers are **plugins**: adding one must not mean rewriting the app.
 
 It is an experiment, not investment advice, and the UI says so.
 
 **Read before changing anything:** the approved docs in `docs/` are the source of truth.
 
-| Doc                                           | Use it for                                      |
-| --------------------------------------------- | ----------------------------------------------- |
-| [Phase 0 Design](docs/specs/phase0_design.md) | Goals, plugin contracts, strategies, milestones |
-| `docs/plans/<date>-<milestone>.md`            | The detailed plan for the milestone in progress |
+| Doc                                                      | Use it for                                               |
+| -------------------------------------------------------- | -------------------------------------------------------- |
+| [Phase 0 Design](docs/specs/phase0_design.md)            | Goals, plugin contracts, strategies, milestones          |
+| [Mock Trading Design](docs/specs/mock_trading_design.md) | Watchlists, delayed prices, the practice broker (M6, M7) |
+| `docs/plans/<date>-<milestone>.md`                       | The detailed plan for the milestone in progress          |
 
 If the code and a doc disagree, stop and ask. If a change needs something the docs don't call for (a table, service, screen or dependency), update the doc first and get the owner's approval.
 
@@ -25,7 +26,7 @@ The sister project AssetNest (`/Volumes/work/assetnest`) uses the same stack and
 apps/api/           FastAPI API + APScheduler jobs (Python, uv)
   src/algo_trader/core/        settings, db, scheduler, plugin registry, shared types
   src/algo_trader/plugins/     data/, strategies/, brokers/ (one file per plugin)
-  src/algo_trader/modules/     market, screener, backtest, daytrader
+  src/algo_trader/modules/     market, screener, watchlist, daytrader
   migrations/                  Alembic
   vendor/india_day_trader/     the India Day Trader skill pack, pinned (see its VERSION); not linted
   tests/
@@ -66,11 +67,15 @@ curl -s localhost:8100/api/strategies          # params schema and defaults per 
 curl -s -X POST localhost:8100/api/screens/run -H 'content-type: application/json' \
   -d '{"strategy_id": "quality_discount", "params": {"min_cagr_pct": 15}}'
 
-# Backtests (M3): start one (runs in the background), then poll it
-curl -s -X POST localhost:8100/api/backtests -H 'content-type: application/json' \
-  -d '{"strategy_id": "pullback_uptrend"}'          # optional: params, start, end
-curl -s localhost:8100/api/backtests                 # newest first, with a headline
-curl -s localhost:8100/api/backtests/1               # status, summary, curve, periods, caveats
+# Stocks, delayed prices and watchlists (M6). Prices: every minute in market hours, else every 15 min
+curl -s 'localhost:8100/api/stocks/search?q=rel'     # Nifty 500 stocks by symbol or name
+curl -s 'localhost:8100/api/quotes?symbols=RELIANCE,TCS'
+curl -s localhost:8100/api/market/session            # open or closed, stale or not, the Nifty 50
+curl -s 'localhost:8100/api/stocks/RELIANCE?range=1m' # quote, 52 weeks, chart points (1d|1m|6m|1y)
+curl -s localhost:8100/api/stocks/RELIANCE/days      # day by day, newest first
+curl -s localhost:8100/api/watchlists
+curl -s -X POST localhost:8100/api/watchlists/1/items -H 'content-type: application/json' \
+  -d '{"symbol": "ABB"}'
 
 # Day trader (M5): the 11 India Day Trader skills, paper only (runs in the background)
 curl -s localhost:8100/api/daytrader/skills          # skills, menus, input schemas, last run
@@ -104,12 +109,12 @@ pre-commit run --all-files
 ### Strategies and data
 
 - **Every pick has a reason**, in numbers and in words. A pick without `reasons` is a bug.
-- **Backtests**: entry at the rebalance day's adjusted close, exit `hold_days` trading days later (the `^NSEI` calendar). Open periods (exit after the data) and cash periods (no picks) are left out of the averages.
 - **No look-ahead.** Every calculation for date _D_ uses only bars with `date <= D`. Each strategy has a test that hides every bar after `as_of` and gets the same result.
 - If fewer than 5 stocks pass a screen, show fewer and say so. Never pad the list.
 - Prices are floats (`double precision`) for analysis in Phase 0. From Phase 1, when orders and P&L arrive, money is `Decimal` / paise, never floats.
-- Use adjusted close for returns, CAGR and backtests, and raw close for displayed prices.
-- NRI accounts may trade delivery (CNC) only: Phase 2 strategies must not depend on intraday.
+- Use adjusted close for returns and CAGR, and raw close for displayed prices and day-by-day changes.
+- Practice trades may be intraday. Real orders (Phase 2) for an NRI account are delivery (CNC) only.
+- Symbols: the app and its API use NSE symbols (`RELIANCE`, `M&M`); the daily cache and the universe CSVs keep Yahoo's (`RELIANCE.NS`). Convert with `universe.nse()` and `universe.yahoo()`.
 - **Day trader is paper only.** No action may pass a Kite or broker flag, and nothing in the app may set `"paper": false`. Actions are built from the catalogue's allowlist, never from a command line the browser sends. Updating the vendored pack is a reviewed PR that replaces the folder and its `VERSION`.
 
 ### Code
@@ -123,7 +128,7 @@ pre-commit run --all-files
 
 ### Workflow
 
-- One branch and one PR per milestone (M0–M4, spec §9), following the milestone's plan in `docs/plans/`.
+- One branch and one PR per milestone (spec §9), following the milestone's plan in `docs/plans/`.
 - CI must be green before merging.
 - Commit messages end with the co-author line the session asks for.
 - Don't push or open PRs unless the owner asks.

@@ -1,6 +1,6 @@
 # Algo Trader
 
-A personal strategy playground for NSE stocks. Try trading ideas on real market data with no money at risk, see each pick with the reasoning behind it, and backtest the ideas against the Nifty 50.
+A personal practice broker and strategy playground for NSE stocks. Keep watchlists with delayed real prices, see each day's price and change, and shortlist stocks with strategies that show the reasoning behind every pick, with no money at risk.
 
 > ⚠ This is an experiment, not investment advice.
 

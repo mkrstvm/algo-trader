@@ -1,66 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import {
-  barsFor,
-  idleStatus,
-  pullbackRun,
-  pullbackStrategy,
-  qualityStrategy,
-  today,
-} from "../src/fixtures";
-import { daytraderSkills, emptyState, runOf } from "../src/daytraderFixtures";
-
-// A long report line, to prove the report wraps instead of scrolling sideways.
-const clockRun = runOf({
-  id: 3,
-  stdout:
-    "IST 2026-12-17 19:33 (Thursday): NSE closed, after the close.\n" +
-    "Close: CAS stocks (with F&O contracts) trade continuously to 15:15, then the closing auction 15:15-15:35; non-CAS stocks trade to 15:30.\n",
-});
-
-// A long name and a 6-digit price, to prove nothing scrolls sideways on a 393 px screen.
-const longPick = {
-  ...(pullbackRun.picks[1] as (typeof pullbackRun.picks)[number]),
-  rank: 3,
-  symbol: "LONGNAME.NS",
-  name: "Very Long Industrial Holdings and Infrastructure Development Corporation Ltd.",
-  price: 125000.5,
-};
-const run = { ...pullbackRun, picks: [...pullbackRun.picks, longPick] };
-const screens = { ...today, screens: [run, ...today.screens.slice(1)] };
-
-/** Mock every /api call. */
-async function mockApi(page: Page) {
-  await page.route("**/api/**", async (route) => {
-    const req = route.request();
-    const path = new URL(req.url()).pathname;
-    const key = `${req.method()} ${path}`;
-    const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
-
-    if (key === "GET /api/screens/today") return json(screens);
-    if (key === `GET /api/screens/runs/${run.run_id}`) return json(run);
-    if (key === "POST /api/screens/run") return json(run);
-    if (key === "GET /api/strategies") return json([pullbackStrategy, qualityStrategy]);
-    if (key === "GET /api/market/status") return json(idleStatus);
-    if (path.startsWith("/api/market/bars/")) {
-      const symbol = decodeURIComponent(path.split("/").at(-1) ?? "");
-      return json(barsFor(symbol, "Alpha Industries"));
-    }
-    if (key === "GET /api/plugins") {
-      return json({
-        data_sources: [{ id: "yahoo", name: "Yahoo Finance" }],
-        strategies: [pullbackStrategy, qualityStrategy].map(({ id, name }) => ({ id, name })),
-        brokers: [],
-      });
-    }
-    if (key === "GET /api/daytrader/skills") return json(daytraderSkills);
-    if (key === "GET /api/daytrader/state") return json(emptyState);
-    if (key === "GET /api/daytrader/runs") return json([]);
-    if (key === "POST /api/daytrader/runs") return json({ id: 3, status: "running" }, 202);
-    if (key === "GET /api/daytrader/runs/3") return json(clockRun);
-    return json({ detail: `No mock for ${key}` }, 404);
-  });
-}
+import { longPick, mockApi, run } from "./mockApi";
 
 /**
  * Every screen: no sideways scroll, and the disclaimer is on it. Compare with the device width,
@@ -78,8 +18,12 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page);
 });
 
-test("Today → tap a pick → detail with chart", async ({ page }) => {
+test("Strategies → tap a pick → detail with chart", async ({ page }) => {
   await page.goto("/");
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Strategies" })
+    .tap();
   await expect(page.getByRole("heading", { name: "Pullback in an uptrend" })).toBeVisible();
   await expect(page.getByText("₹1,25,001")).toBeVisible();
   await checkLayout(page);
@@ -135,8 +79,10 @@ test("the manifest loads with its icons", async ({ page, request }) => {
   expect((await request.get(touch ?? "")).status()).toBe(200);
 });
 
-test("Day trader → Alerts → Market clock → the report", async ({ page }) => {
-  await page.goto("/daytrader");
+test("More → Day trader → Alerts → Market clock → the report", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "More" }).tap();
+  await page.getByRole("link", { name: "Day trader" }).tap();
   await expect(page.getByRole("heading", { name: "Day trader" })).toBeVisible();
   await expect(page.getByText("Paper only")).toBeVisible();
   await checkLayout(page);
@@ -148,4 +94,35 @@ test("Day trader → Alerts → Market clock → the report", async ({ page }) =
   await expect(page.getByText(/NSE closed, after the close/)).toBeVisible();
   await expect(page.getByText("Done")).toBeVisible();
   await checkLayout(page);
+});
+
+test("Watchlist: search ABB → Add → open it → day by day", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Watchlist", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: /RELIANCE/ })).toBeVisible();
+  await checkLayout(page);
+
+  await page.getByRole("searchbox", { name: "Search stocks to add" }).fill("abb");
+  await page.getByRole("button", { name: "Add ABB to My watchlist" }).tap();
+  const rows = page.getByRole("list", { name: "Stocks in this watchlist" });
+  await expect(rows.getByRole("link", { name: /ABB/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Added ✓" })).toBeDisabled();
+
+  await rows.getByRole("link", { name: /ABB/ }).tap();
+  await expect(page.getByRole("heading", { name: "ABB", level: 1 })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Day by day" })).toBeVisible();
+  await expect(page.getByText("₹5,120.00").first()).toBeVisible();
+  await checkLayout(page);
+});
+
+test("Strategies: add a pick to the watchlist", async ({ page }) => {
+  await page.goto("/picks");
+  await page.getByRole("button", { name: "Add to watchlist (ALPHA)" }).tap();
+  await expect(page.getByText("In watchlist ✓").first()).toBeVisible();
+  await checkLayout(page);
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Watchlist" })
+    .tap();
+  await expect(page.getByRole("link", { name: /ALPHA/ })).toBeVisible();
 });
