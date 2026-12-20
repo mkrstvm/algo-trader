@@ -14,6 +14,7 @@ import HealthPage from "./pages/HealthPage";
 import HomePage from "./pages/HomePage";
 import PickPage from "./pages/PickPage";
 import PluginsPage from "./pages/PluginsPage";
+import SavingsPage from "./pages/SavingsPage";
 import StockPage from "./pages/StockPage";
 import StrategiesPage from "./pages/StrategiesPage";
 import StrategyPage from "./pages/StrategyPage";
@@ -58,6 +59,7 @@ const routeTree = rootRoute.addChildren([
     path: "/stocks/$symbol",
     component: StockPage,
   }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/savings", component: SavingsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/plugins", component: PluginsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/health", component: HealthPage }),
 ]);

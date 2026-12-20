@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { day, dayTime, inr, level, pct, pctPoints, price, signedInr, time, share } from "./format";
+import {
+  day,
+  dayTime,
+  inr,
+  level,
+  paise,
+  pct,
+  pctPoints,
+  price,
+  rupeesToPaise,
+  share,
+  signedInr,
+  signedPaise,
+  time,
+} from "./format";
 
 describe("format", () => {
   it("formats rupees the Indian way", () => {
@@ -44,5 +58,26 @@ describe("share", () => {
     expect(share(0.4412)).toBe("44%");
     expect(share(1)).toBe("100%");
     expect(share(null)).toBe("–");
+  });
+});
+
+describe("paise helpers", () => {
+  it("formats paise with Indian grouping and a real minus", () => {
+    expect(paise(1284500)).toBe("₹12,845.00");
+    expect(paise(50000000)).toBe("₹5,00,000.00");
+    expect(paise(null)).toBe("–");
+    expect(signedPaise(15200)).toBe("+₹152.00");
+    expect(signedPaise(-10900)).toBe("−₹109.00");
+    expect(signedPaise(0)).toBe("₹0.00");
+  });
+
+  it("reads typed rupees as paise", () => {
+    expect(rupeesToPaise("1,280.5")).toBe(128050);
+    expect(rupeesToPaise("₹500")).toBe(50000);
+    expect(rupeesToPaise(" 1,00,000 ")).toBe(10000000);
+    expect(rupeesToPaise("0.07")).toBe(7);
+    for (const bad of ["", "abc", "-5", "1.234", "1..2", "1e3", "12 000", "."]) {
+      expect(rupeesToPaise(bad)).toBeNull();
+    }
   });
 });
