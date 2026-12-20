@@ -11,6 +11,7 @@ from algo_trader.core import indicators as ind
 from algo_trader.core import registry
 from algo_trader.modules.market import universe
 from algo_trader.modules.market.jobs import MarketRefresher, RefreshBusy
+from algo_trader.modules.market.quotes import PricesJob
 from algo_trader.modules.market.service import coverage, load_bars
 
 router = APIRouter(prefix="/api")
@@ -43,11 +44,20 @@ class SymbolOut(BaseModel):
     rows: int
 
 
+class PricesJobOut(BaseModel):
+    last_run_at: datetime | None
+    last_success_at: datetime | None
+    last_error: str | None
+    symbols: int  # stocks saved by the last successful run
+    retry_at: datetime | None  # backing off after a failure until then
+
+
 class MarketStatus(BaseModel):
     source: str
     running: bool
     last: RefreshStatusOut | None
     symbols: list[SymbolOut]
+    prices: PricesJobOut
 
 
 class BarOut(BaseModel):
@@ -101,6 +111,7 @@ async def market_status(request: Request) -> MarketStatus:
         rows = await coverage(session, refresher.source.id)
     names = universe.names()
     last = refresher.last
+    prices: PricesJob = request.app.state.prices
     return MarketStatus(
         source=refresher.source.id,
         running=refresher.running,
@@ -122,6 +133,13 @@ async def market_status(request: Request) -> MarketStatus:
             )
             for r in rows
         ],
+        prices=PricesJobOut(
+            last_run_at=prices.last_run_at,
+            last_success_at=prices.last_success_at,
+            last_error=prices.last_error,
+            symbols=prices.last_count,
+            retry_at=prices.retry_at,
+        ),
     )
 
 

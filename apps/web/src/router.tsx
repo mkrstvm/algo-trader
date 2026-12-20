@@ -6,15 +6,15 @@ import {
 } from "@tanstack/react-router";
 
 import { Layout } from "./layout";
-import BacktestsPage from "./pages/BacktestsPage";
-import BacktestPage from "./pages/BacktestPage";
 import DayTraderAccountPage from "./pages/DayTraderAccountPage";
 import DayTraderPage from "./pages/DayTraderPage";
 import DayTraderRunPage from "./pages/DayTraderRunPage";
 import DayTraderSkillPage from "./pages/DayTraderSkillPage";
 import HealthPage from "./pages/HealthPage";
+import HomePage from "./pages/HomePage";
 import PickPage from "./pages/PickPage";
 import PluginsPage from "./pages/PluginsPage";
+import StockPage from "./pages/StockPage";
 import StrategiesPage from "./pages/StrategiesPage";
 import StrategyPage from "./pages/StrategyPage";
 import TodayPage from "./pages/TodayPage";
@@ -24,7 +24,8 @@ const rootRoute = createRootRoute({ component: Layout });
 // One createRoute call per path: a shared helper taking `path: string` would erase the literal
 // paths that make <Link to> and useParams type-checked.
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: "/", component: TodayPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/", component: HomePage }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/picks", component: TodayPage }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/runs/$runId/$symbol",
@@ -35,12 +36,6 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/strategies/$strategyId",
     component: StrategyPage,
-  }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/backtests", component: BacktestsPage }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/backtests/$backtestId",
-    component: BacktestPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/daytrader", component: DayTraderPage }),
   createRoute({
@@ -57,6 +52,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/daytrader/$skillId",
     component: DayTraderSkillPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/stocks/$symbol",
+    component: StockPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/plugins", component: PluginsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/health", component: HealthPage }),

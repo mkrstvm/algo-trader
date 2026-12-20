@@ -4,41 +4,6 @@
  */
 
 export interface paths {
-    "/api/backtests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Backtests */
-        get: operations["list_backtests_api_backtests_get"];
-        put?: never;
-        /** Start Backtest */
-        post: operations["start_backtest_api_backtests_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/backtests/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Backtest */
-        get: operations["get_backtest_api_backtests__run_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/daytrader/config": {
         parameters: {
             query?: never;
@@ -180,6 +145,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Market Session
+         * @description Whether the market is open, whether prices are updating, and the Nifty 50.
+         */
+        get: operations["market_session_api_market_session_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market/status": {
         parameters: {
             query?: never;
@@ -206,6 +191,27 @@ export interface paths {
         };
         /** Plugins */
         get: operations["plugins_api_plugins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quotes
+         * @description Latest prices for comma-separated NSE symbols, in the order asked. A stock with no
+         *     1-minute price yet is fetched in the background; ask again for it.
+         */
+        get: operations["get_quotes_api_quotes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -265,6 +271,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stocks/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Stocks
+         * @description Up to 20 Nifty 500 stocks whose symbol or name matches `q`, best first.
+         */
+        get: operations["search_stocks_api_stocks_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocks/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Stock
+         * @description A stock's price, its 52-week range and chart points. Prices are raw closes.
+         *
+         *     A stock with no daily bars starts loading them (`history_loading`); ask again. A stock with
+         *     no 1-minute price is fetched in the background. Either way it is kept fresh while viewed.
+         */
+        get: operations["get_stock_api_stocks__symbol__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocks/{symbol}/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stock Days
+         * @description Day by day, newest first: each close (raw) and its change from the day before.
+         *
+         *     Today comes first, marked `so_far`, while the latest 1-minute price is newer than the last
+         *     daily close. `limit` counts every row.
+         */
+        get: operations["stock_days_api_stocks__symbol__days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/strategies": {
         parameters: {
             query?: never;
@@ -282,20 +354,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/watchlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Watchlists
+         * @description Every watchlist, oldest first. The first call makes "My watchlist".
+         */
+        get: operations["list_watchlists_api_watchlists_get"];
+        put?: never;
+        /** New Watchlist */
+        post: operations["new_watchlist_api_watchlists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watchlists/{list_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Watchlist */
+        delete: operations["delete_watchlist_api_watchlists__list_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Watchlist */
+        patch: operations["rename_watchlist_api_watchlists__list_id__patch"];
+        trace?: never;
+    };
+    "/api/watchlists/{list_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add To Watchlist
+         * @description Add a stock to the end of a list: 201, or 200 if it's already there. A new stock's price
+         *     is fetched in the background, and its daily history too if it's outside the Nifty 50.
+         */
+        post: operations["add_to_watchlist_api_watchlists__list_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watchlists/{list_id}/items/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove From Watchlist
+         * @description Take a stock off a list (fine if it isn't on it).
+         */
+        delete: operations["remove_from_watchlist_api_watchlists__list_id__items__symbol__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** BacktestStarted */
-        BacktestStarted: {
-            /** Id */
-            id: number;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "running" | "done" | "failed";
-        };
         /** BarOut */
         BarOut: {
             /** Adj Close */
@@ -320,6 +462,31 @@ export interface components {
             name: string;
             /** Symbol */
             symbol: string;
+        };
+        /** ChartPoint */
+        ChartPoint: {
+            /** Close */
+            close: number;
+            /** T */
+            t: string;
+        };
+        /** @enum {string} */
+        ChartRange: "1d" | "1m" | "6m" | "1y";
+        /** DayRow */
+        DayRow: {
+            /** Change */
+            change: number | null;
+            /** Change Pct */
+            change_pct: number | null;
+            /** Close */
+            close: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** So Far */
+            so_far: boolean;
         };
         /** DayTraderActionOut */
         DayTraderActionOut: {
@@ -490,15 +657,6 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** Headline */
-        Headline: {
-            /** Avg Excess Return */
-            avg_excess_return: number | null;
-            /** Hit Rate */
-            hit_rate: number | null;
-            /** Periods */
-            periods: number;
-        };
         /** Health */
         Health: {
             /**
@@ -515,6 +673,7 @@ export interface components {
         /** MarketStatus */
         MarketStatus: {
             last: components["schemas"]["RefreshStatusOut"] | null;
+            prices: components["schemas"]["PricesJobOut"];
             /** Running */
             running: boolean;
             /** Source */
@@ -522,28 +681,10 @@ export interface components {
             /** Symbols */
             symbols: components["schemas"]["SymbolOut"][];
         };
-        /** PeriodOut */
-        PeriodOut: {
-            /**
-             * As Of
-             * Format: date
-             */
-            as_of: string;
-            /** Benchmark Return */
-            benchmark_return: number | null;
-            /** Exit Date */
-            exit_date: string | null;
-            /** Pick Return */
-            pick_return: number | null;
-            /** Picks */
-            picks: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "closed" | "open" | "cash";
+        /** NameIn */
+        NameIn: {
+            /** Name */
+            name: string;
         };
         /** PickOut */
         PickOut: {
@@ -579,6 +720,57 @@ export interface components {
             data_sources: components["schemas"]["PluginOut"][];
             /** Strategies */
             strategies: components["schemas"]["PluginOut"][];
+        };
+        /** PricesJobOut */
+        PricesJobOut: {
+            /** Last Error */
+            last_error: string | null;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Retry At */
+            retry_at: string | null;
+            /** Symbols */
+            symbols: number;
+        };
+        /**
+         * QuoteOut
+         * @description A stock's latest price. Floats in rupees: market data, not money.
+         *
+         *     kind "minute": from the latest 1-minute bar, which started at `as_of`. kind "close": the
+         *     latest daily close, from `close_date`. kind "none": no price yet.
+         */
+        QuoteOut: {
+            /** As Of */
+            as_of: string | null;
+            /** Change */
+            change: number | null;
+            /** Change Pct */
+            change_pct: number | null;
+            /** Close Date */
+            close_date: string | null;
+            /** High */
+            high: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "minute" | "close" | "none";
+            /** Low */
+            low: number | null;
+            /** Name */
+            name: string;
+            /** Open */
+            open: number | null;
+            /** Prev Close */
+            prev_close: number | null;
+            /** Price */
+            price: number | null;
+            /** Symbol */
+            symbol: string;
+            /** Volume */
+            volume: number | null;
         };
         /** RefreshResultOut */
         RefreshResultOut: {
@@ -622,94 +814,6 @@ export interface components {
             /** Step */
             step: string;
         };
-        /** RunListItem */
-        RunListItem: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * End
-             * Format: date
-             */
-            end: string;
-            /** Error */
-            error: string | null;
-            /** Finished At */
-            finished_at: string | null;
-            headline: components["schemas"]["Headline"] | null;
-            /** Id */
-            id: number;
-            /** Params */
-            params: {
-                [key: string]: unknown;
-            };
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "running" | "done" | "failed";
-            /** Strategy Id */
-            strategy_id: string;
-            /** Strategy Name */
-            strategy_name: string;
-        };
-        /** RunOut */
-        RunOut: {
-            /** Caveats */
-            caveats: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Data Source */
-            data_source: string;
-            /**
-             * End
-             * Format: date
-             */
-            end: string;
-            /** Error */
-            error: string | null;
-            /** Finished At */
-            finished_at: string | null;
-            headline: components["schemas"]["Headline"] | null;
-            /** Id */
-            id: number;
-            /** Params */
-            params: {
-                [key: string]: unknown;
-            };
-            /** Periods */
-            periods: components["schemas"]["PeriodOut"][];
-            /** Rebalance */
-            rebalance: string;
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "running" | "done" | "failed";
-            /** Strategy Id */
-            strategy_id: string;
-            /** Strategy Name */
-            strategy_name: string;
-            /** Summary */
-            summary: {
-                [key: string]: unknown;
-            } | null;
-        };
         /** RunRequest */
         RunRequest: {
             /** As Of */
@@ -747,18 +851,48 @@ export interface components {
             run_id: number;
             strategy: components["schemas"]["StrategyRef"];
         };
-        /** StartRequest */
-        StartRequest: {
-            /** End */
-            end?: string | null;
-            /** Params */
-            params?: {
-                [key: string]: unknown;
-            } | null;
-            /** Start */
-            start?: string | null;
-            /** Strategy Id */
-            strategy_id: string;
+        /** SessionOut */
+        SessionOut: {
+            /** Label */
+            label: string;
+            /** Last Update At */
+            last_update_at: string | null;
+            nifty: components["schemas"]["QuoteOut"];
+            /** Stale */
+            stale: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "closed" | "no_trading";
+        };
+        /** StockHit */
+        StockHit: {
+            /** Industry */
+            industry: string;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+        };
+        /** StockOut */
+        StockOut: {
+            /** History Loading */
+            history_loading: boolean;
+            /** Industry */
+            industry: string;
+            /** Name */
+            name: string;
+            /** Points */
+            points: components["schemas"]["ChartPoint"][];
+            quote: components["schemas"]["QuoteOut"];
+            range: components["schemas"]["ChartRange"];
+            /** Symbol */
+            symbol: string;
+            /** Week52 High */
+            week52_high: number | null;
+            /** Week52 Low */
+            week52_low: number | null;
         };
         /** StrategyOut */
         StrategyOut: {
@@ -804,6 +938,11 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** SymbolIn */
+        SymbolIn: {
+            /** Symbol */
+            symbol: string;
+        };
         /** SymbolOut */
         SymbolOut: {
             /**
@@ -848,6 +987,22 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** WatchlistItemOut */
+        WatchlistItemOut: {
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+        };
+        /** WatchlistOut */
+        WatchlistOut: {
+            /** Id */
+            id: number;
+            /** Items */
+            items: components["schemas"]["WatchlistItemOut"][];
+            /** Name */
+            name: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -857,111 +1012,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_backtests_api_backtests_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunListItem"][];
-                };
-            };
-        };
-    };
-    start_backtest_api_backtests_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BacktestStarted"];
-                };
-            };
-            /** @description Unknown strategy */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Busy or no data */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_backtest_api_backtests__run_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunOut"];
-                };
-            };
-            /** @description No such run */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_config_api_daytrader_config_get: {
         parameters: {
             query?: never;
@@ -1275,6 +1325,26 @@ export interface operations {
             };
         };
     };
+    market_session_api_market_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+        };
+    };
     market_status_api_market_status_get: {
         parameters: {
             query?: never;
@@ -1312,6 +1382,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Plugins"];
                 };
+            };
+        };
+    };
+    get_quotes_api_quotes_get: {
+        parameters: {
+            query: {
+                symbols: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"][];
+                };
+            };
+            /** @description Unknown stock, or none or too many */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1427,6 +1526,117 @@ export interface operations {
             };
         };
     };
+    search_stocks_api_stocks_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stock_api_stocks__symbol__get: {
+        parameters: {
+            query?: {
+                range?: components["schemas"]["ChartRange"];
+            };
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOut"];
+                };
+            };
+            /** @description Not a Nifty 500 stock */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stock_days_api_stocks__symbol__days_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayRow"][];
+                };
+            };
+            /** @description Not a Nifty 500 stock */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     strategies_api_strategies_get: {
         parameters: {
             query?: never;
@@ -1443,6 +1653,246 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StrategyOut"][];
+                };
+            };
+        };
+    };
+    list_watchlists_api_watchlists_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistOut"][];
+                };
+            };
+        };
+    };
+    new_watchlist_api_watchlists_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistOut"];
+                };
+            };
+            /** @description Ten lists already, or the name is taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_watchlist_api_watchlists__list_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such list */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_watchlist_api_watchlists__list_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistOut"];
+                };
+            };
+            /** @description No such list */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Name taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_to_watchlist_api_watchlists__list_id__items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SymbolIn"];
+            };
+        };
+        responses: {
+            /** @description Already in the list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistOut"];
+                };
+            };
+            /** @description No such list */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The list is full */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a Nifty 500 stock */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_from_watchlist_api_watchlists__list_id__items__symbol__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistOut"];
+                };
+            };
+            /** @description No such list */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

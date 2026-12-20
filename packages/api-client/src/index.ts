@@ -14,11 +14,6 @@ export type BarsOut = S["BarsOut"];
 export type BarOut = S["BarOut"];
 export type StrategyOut = S["StrategyOut"];
 export type RunRequest = S["RunRequest"];
-export type StartRequest = S["StartRequest"];
-export type BacktestStarted = S["BacktestStarted"];
-export type RunListItem = S["RunListItem"];
-export type BacktestOut = S["RunOut"];
-export type PeriodOut = S["PeriodOut"];
 export type Plugins = S["Plugins"];
 export type DayTraderSkill = S["DayTraderSkillOut"];
 export type DayTraderAction = S["DayTraderActionOut"];
@@ -28,6 +23,16 @@ export type DayTraderRunRequest = S["DayTraderRunRequest"];
 export type DayTraderRunStarted = S["DayTraderRunStarted"];
 export type DayTraderState = S["DayTraderStateOut"];
 export type DayTraderLimits = S["DayTraderLimits"];
+export type StockHit = S["StockHit"];
+export type QuoteOut = S["QuoteOut"];
+export type StockOut = S["StockOut"];
+export type ChartPoint = S["ChartPoint"];
+export type DayRow = S["DayRow"];
+export type SessionOut = S["SessionOut"];
+export type WatchlistOut = S["WatchlistOut"];
+export type WatchlistItemOut = S["WatchlistItemOut"];
+export type PricesJobOut = S["PricesJobOut"];
+export type StockRange = StockOut["range"];
 
 export class ApiError extends Error {
   readonly status: number;
@@ -57,7 +62,10 @@ function detailOf(data: unknown): string | undefined {
   return undefined;
 }
 
-async function call<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<T> {
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+/** A fetch that throws ApiError unless the status is 2xx. A 204 resolves to undefined. */
+async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(path, {
@@ -74,8 +82,11 @@ async function call<T>(method: "GET" | "POST" | "PUT", path: string, body?: unkn
     }
     throw new ApiError(res.status, detail ?? "Something went wrong. Try again.");
   }
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
+
+const enc = encodeURIComponent;
 
 export const api = {
   getToday: () => call<TodayOut>("GET", "/api/screens/today"),
@@ -86,9 +97,6 @@ export const api = {
   refreshMarket: () => call<S["RefreshStarted"]>("POST", "/api/market/refresh"),
   getBars: (symbol: string, days = 365) =>
     call<BarsOut>("GET", `/api/market/bars/${encodeURIComponent(symbol)}?days=${days}`),
-  getBacktests: () => call<RunListItem[]>("GET", "/api/backtests"),
-  getBacktest: (id: number) => call<BacktestOut>("GET", `/api/backtests/${id}`),
-  startBacktest: (req: StartRequest) => call<BacktestStarted>("POST", "/api/backtests", req),
   getPlugins: () => call<Plugins>("GET", "/api/plugins"),
   getDayTraderSkills: () => call<DayTraderSkill[]>("GET", "/api/daytrader/skills"),
   startDayTraderRun: (req: DayTraderRunRequest) =>
@@ -103,6 +111,23 @@ export const api = {
   getDayTraderConfig: () => call<DayTraderLimits>("GET", "/api/daytrader/config"),
   putDayTraderConfig: (limits: DayTraderLimits) =>
     call<DayTraderLimits>("PUT", "/api/daytrader/config", limits),
+  searchStocks: (q: string) => call<StockHit[]>("GET", `/api/stocks/search?q=${enc(q)}`),
+  getQuotes: (symbols: string[]) =>
+    call<QuoteOut[]>("GET", `/api/quotes?symbols=${symbols.map(enc).join(",")}`),
+  getStock: (symbol: string, range: StockRange) =>
+    call<StockOut>("GET", `/api/stocks/${enc(symbol)}?range=${range}`),
+  getStockDays: (symbol: string, limit = 30) =>
+    call<DayRow[]>("GET", `/api/stocks/${enc(symbol)}/days?limit=${limit}`),
+  getSession: () => call<SessionOut>("GET", "/api/market/session"),
+  getWatchlists: () => call<WatchlistOut[]>("GET", "/api/watchlists"),
+  createWatchlist: (name: string) => call<WatchlistOut>("POST", "/api/watchlists", { name }),
+  renameWatchlist: (id: number, name: string) =>
+    call<WatchlistOut>("PATCH", `/api/watchlists/${id}`, { name }),
+  deleteWatchlist: (id: number) => call<void>("DELETE", `/api/watchlists/${id}`),
+  addToWatchlist: (id: number, symbol: string) =>
+    call<WatchlistOut>("POST", `/api/watchlists/${id}/items`, { symbol }),
+  removeFromWatchlist: (id: number, symbol: string) =>
+    call<WatchlistOut>("DELETE", `/api/watchlists/${id}/items/${enc(symbol)}`),
 };
 
 /** GET /api/health. Resolves for 200 and 503 (both carry a Health body); throws otherwise. */

@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from algo_trader.core.plugins import BAR_COLUMNS
+from algo_trader.core.plugins import BAR_COLUMNS, INTRADAY_COLUMNS
 from algo_trader.plugins.data.yahoo import YahooDataSource
 
 FIELDS = ["Open", "High", "Low", "Close", "Adj Close", "Volume"]
@@ -99,6 +99,53 @@ def test_empty_download_gives_empty_frame() -> None:
     )
     assert tuple(out.columns) == BAR_COLUMNS
     assert out.empty
+
+
+def minute_frame(data: dict[str, list[list[float]]], times: list[str]) -> pd.DataFrame:
+    """A frame shaped like yfinance's 1-minute download: (Ticker, Price) columns, an IST index."""
+    cols = pd.MultiIndex.from_product([list(data), FIELDS], names=["Ticker", "Price"])
+    rows = [[v for t in data for v in data[t][i]] for i in range(len(times))]
+    index = pd.DatetimeIndex(pd.to_datetime(times), name="Datetime").tz_localize("Asia/Kolkata")
+    return pd.DataFrame(rows, index=index, columns=cols)
+
+
+def test_intraday_bars_shape_and_utc_times() -> None:
+    nan = np.nan
+    frame = minute_frame(
+        {
+            "AAA.NS": [[10, 11, 9, 10.5, 10.5, 100], [10.5, 12, 10, 11.5, 11.5, nan]],
+            "BAD.NS": [[nan] * 6, [nan] * 6],
+        },
+        ["2026-12-18 09:15", "2026-12-18 09:16"],
+    )
+    fake = FakeDownload(frame)
+    out = YahooDataSource(download=fake).intraday_bars(["AAA.NS", "BAD.NS"])
+    assert tuple(out.columns) == INTRADAY_COLUMNS
+    assert list(out["symbol"]) == ["AAA.NS", "AAA.NS"]
+    assert out.iloc[0]["at"] == pd.Timestamp("2026-12-18 03:45", tz="UTC")
+    assert (out.iloc[1]["close"], out.iloc[1]["volume"]) == (11.5, 0)
+    symbols, kwargs = fake.calls[0]
+    assert symbols == ["AAA.NS", "BAD.NS"]
+    assert (kwargs["period"], kwargs["interval"], kwargs["group_by"]) == ("1d", "1m", "ticker")
+
+
+def test_intraday_bars_without_symbols_or_data() -> None:
+    fake = FakeDownload(pd.DataFrame())
+    assert YahooDataSource(download=fake).intraday_bars([]).empty
+    assert fake.calls == []
+    out = YahooDataSource(download=fake).intraday_bars(["AAA.NS"])
+    assert tuple(out.columns) == INTRADAY_COLUMNS and out.empty
+
+
+@pytest.mark.network
+@pytest.mark.skipif(
+    os.environ.get("ALGO_TRADER_NETWORK_TESTS") != "1", reason="set ALGO_TRADER_NETWORK_TESTS=1"
+)
+def test_live_intraday_bars() -> None:
+    out = YahooDataSource().intraday_bars(["RELIANCE.NS", "^NSEI"])
+    assert set(out["symbol"]) == {"RELIANCE.NS", "^NSEI"}
+    assert tuple(out.columns) == INTRADAY_COLUMNS
+    assert str(out["at"].dt.tz) == "UTC"
 
 
 @pytest.mark.network

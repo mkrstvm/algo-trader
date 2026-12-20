@@ -2,16 +2,21 @@ import type { ScreenRunOut } from "@algo-trader/api-client";
 import { Link } from "@tanstack/react-router";
 
 import { inr } from "../format";
+import { nseSymbol } from "../symbols";
+import { AddToWatchlist } from "./AddToWatchlist";
 import { ScoreBar } from "./ui";
 
-/** A run's ranked picks as cards (rank, name, price, score, the first two reasons), then its note. */
+/**
+ * A run's ranked picks as cards (rank, name, price, score, the first two reasons), each with an
+ * "Add to watchlist" beside it (outside the card's link), then the run's note.
+ */
 export function PickList({ run }: { run: ScreenRunOut }) {
   return (
     <>
       {run.picks.length ? (
         <ol className="space-y-2">
           {run.picks.map((pick) => (
-            <li key={pick.symbol}>
+            <li key={pick.symbol} className="space-y-2">
               <Link
                 to="/runs/$runId/$symbol"
                 params={{ runId: String(run.run_id), symbol: pick.symbol }}
@@ -34,6 +39,9 @@ export function PickList({ run }: { run: ScreenRunOut }) {
                   ))}
                 </span>
               </Link>
+              <div className="flex justify-end">
+                <AddToWatchlist symbol={nseSymbol(pick.symbol)} />
+              </div>
             </li>
           ))}
         </ol>

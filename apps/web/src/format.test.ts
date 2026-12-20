@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { day, dayTime, inr, pct, pctPoints, time, share } from "./format";
+import { day, dayTime, inr, level, pct, pctPoints, price, signedInr, time, share } from "./format";
 
 describe("format", () => {
   it("formats rupees the Indian way", () => {
@@ -21,6 +21,16 @@ describe("format", () => {
     expect(day("2026-12-12")).toBe("12 Dec 2026");
     expect(time("2026-12-14T11:00:00Z")).toBe("4:30 pm");
     expect(dayTime("2026-12-14T11:00:00Z")).toBe("14 Dec 2026, 4:30 pm");
+  });
+
+  it("shows prices with paise and index levels without ₹", () => {
+    expect(price(1284.5)).toBe("₹1,284.50");
+    expect(price(125000.5)).toBe("₹1,25,000.50");
+    expect(level(24612.3)).toBe("24,612.30");
+    expect(signedInr(15.2)).toBe("+₹15.20");
+    expect(signedInr(-109)).toBe("−₹109.00");
+    expect(signedInr(null)).toBe("–");
+    expect(price(undefined)).toBe("–");
   });
 
   it("shows a dash for missing values", () => {

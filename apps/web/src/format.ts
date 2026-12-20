@@ -41,6 +41,30 @@ export function inr(n: Num): string {
   return (Math.abs(n) >= 1000 ? inr0 : inr2).format(n);
 }
 
+/** A share price, always with paise: ₹1,284.50, ₹1,25,000.50. */
+export function price(n: Num): string {
+  if (n == null || !Number.isFinite(n)) return DASH;
+  return inr2.format(n);
+}
+
+const level2 = new Intl.NumberFormat("en-IN", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** An index level, without ₹: 24,612.30. */
+export function level(n: Num): string {
+  if (n == null || !Number.isFinite(n)) return DASH;
+  return level2.format(n).replace("-", MINUS);
+}
+
+/** A signed rupee change with paise: +₹15.20, −₹109.00. */
+export function signedInr(n: Num): string {
+  if (n == null || !Number.isFinite(n)) return DASH;
+  const sign = n > 0 ? "+" : n < 0 ? MINUS : "";
+  return `${sign}${inr2.format(Math.abs(n))}`;
+}
+
 /** A fraction as a signed percentage: 0.0243 → +2.4%. */
 export function pct(x: Num): string {
   if (x == null || !Number.isFinite(x)) return DASH;

@@ -1,12 +1,23 @@
 """Test doubles for market data."""
 
-from datetime import date, timedelta
+import threading
+from datetime import date, datetime, timedelta
 
 import pandas as pd
 
-from algo_trader.core.plugins import BAR_COLUMNS
+from algo_trader.core.plugins import BAR_COLUMNS, INTRADAY_COLUMNS
 
 TODAY = date(2026, 12, 11)  # a Friday
+
+
+class Clock:
+    """A clock the test moves by setting `now`."""
+
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+    def __call__(self) -> datetime:
+        return self.now
 
 
 class FakeSource:
@@ -95,3 +106,56 @@ def nifty_market(n_symbols: int = 12) -> FrameSource:
     names = {f"S{i:02d}.NS": s for i, s in enumerate(universe.nifty50()[:n_symbols])}
     names[f"S{n_symbols:02d}.NS"] = universe.BENCHMARK
     return FrameSource(bars.assign(symbol=bars["symbol"].map(names)))
+
+
+def minute_bars(symbol: str, start: datetime, closes: list[float]) -> pd.DataFrame:
+    """1-minute bars from `start` (aware), one per close, in INTRADAY_COLUMNS with UTC times.
+
+    Each bar: open is close − 1, high close + 1, low close − 2; volume 100 times its number.
+    """
+    rows = [
+        {
+            "symbol": symbol,
+            "at": pd.Timestamp(start + timedelta(minutes=i)).tz_convert("UTC"),
+            "open": c - 1,
+            "high": c + 1,
+            "low": c - 2,
+            "close": c,
+            "volume": 100 * (i + 1),
+        }
+        for i, c in enumerate(closes)
+    ]
+    return pd.DataFrame(rows, columns=list(INTRADAY_COLUMNS))
+
+
+class FakeIntraday:
+    """1-minute bars from a fixed frame (source symbols), with the calls recorded."""
+
+    id = "fake"
+    name = "Fake"
+
+    def __init__(self, bars: pd.DataFrame | None = None) -> None:
+        self.bars = bars if bars is not None else pd.DataFrame(columns=list(INTRADAY_COLUMNS))
+        self.calls: list[list[str]] = []
+        self.error: Exception | None = None
+
+    def intraday_bars(self, symbols: list[str]) -> pd.DataFrame:
+        self.calls.append(list(symbols))
+        if self.error is not None:
+            raise self.error
+        out: pd.DataFrame = self.bars[self.bars["symbol"].isin(symbols)].reset_index(drop=True)
+        return out
+
+
+class BlockingIntraday(FakeIntraday):
+    """Waits in intraday_bars until `release` is set (it runs in a worker thread)."""
+
+    def __init__(self, bars: pd.DataFrame | None = None) -> None:
+        super().__init__(bars)
+        self.started = threading.Event()
+        self.release = threading.Event()
+
+    def intraday_bars(self, symbols: list[str]) -> pd.DataFrame:
+        self.started.set()
+        self.release.wait(timeout=10)
+        return super().intraday_bars(symbols)

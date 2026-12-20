@@ -8,10 +8,10 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from algo_trader.db import Base
-from algo_trader.modules.backtest import models as _backtest_models  # noqa: F401
 from algo_trader.modules.daytrader import models as _daytrader_models  # noqa: F401
 from algo_trader.modules.market import models as _market_models  # noqa: F401  register tables
 from algo_trader.modules.screener import models as _screener_models  # noqa: F401
+from algo_trader.modules.watchlist import models as _watchlist_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

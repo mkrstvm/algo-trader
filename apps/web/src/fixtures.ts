@@ -1,9 +1,7 @@
 // Made-up API responses for tests. Names and numbers are invented, not market data.
 import type {
-  BacktestOut,
   BarsOut,
   MarketStatus,
-  RunListItem,
   ScreenRunOut,
   StrategyOut,
   TodayOut,
@@ -78,6 +76,13 @@ export const idleStatus: MarketStatus = {
   running: false,
   last: null,
   symbols: [],
+  prices: {
+    last_run_at: null,
+    last_success_at: null,
+    last_error: null,
+    symbols: 0,
+    retry_at: null,
+  },
 };
 
 /** 300 trading days of a gently rising made-up series, with averages where they exist. */
@@ -135,112 +140,3 @@ export const qualityStrategy: StrategyOut = {
   hold_days: 250,
   summary: "Long-run growers trading well below their high.",
 };
-
-export const backtestDone: BacktestOut = {
-  id: 7,
-  strategy_id: "pullback_uptrend",
-  strategy_name: "Pullback in an uptrend",
-  params: { rsi_max: 50 },
-  start: "2024-01-01",
-  end: "2024-04-30",
-  status: "done",
-  error: null,
-  created_at: "2026-12-11T11:00:00Z",
-  finished_at: "2026-12-11T11:00:05Z",
-  rebalance: "monthly",
-  data_source: "yahoo",
-  headline: { periods: 2, hit_rate: 0.5, avg_excess_return: 0.012 },
-  caveats: [
-    "Charges and taxes are ignored.",
-    "Today's Nifty 50 list is used for past dates (survivorship bias), which flatters results.",
-  ],
-  summary: {
-    periods: 2,
-    hit_rate: 0.5,
-    cash_periods: 1,
-    open_periods: 1,
-    avg_pick_return: 0.02,
-    avg_benchmark_return: 0.008,
-    avg_excess_return: 0.012,
-    total_pick_return: 0.0404,
-    total_benchmark_return: 0.016,
-    worst_period: { as_of: "2024-02-01", pick_return: -0.03 },
-    curve: [
-      { date: "2024-01-01", picks: 100, nifty: 100 },
-      { date: "2024-02-01", picks: 107.2, nifty: 101 },
-      { date: "2024-03-01", picks: 104, nifty: 101.6 },
-    ],
-  },
-  periods: [
-    {
-      as_of: "2024-01-01",
-      exit_date: "2024-01-30",
-      status: "closed",
-      pick_return: 0.07,
-      benchmark_return: 0.01,
-      picks: [
-        {
-          symbol: "ALPHA.NS",
-          name: "Alpha Industries",
-          entry: 100,
-          exit: 110,
-          ret: 0.1,
-          score: 80,
-        },
-        { symbol: "BETA.NS", name: "Beta Finance", entry: 50, exit: 52, ret: 0.04, score: 40 },
-      ],
-    },
-    {
-      as_of: "2024-02-01",
-      exit_date: "2024-02-29",
-      status: "closed",
-      pick_return: -0.03,
-      benchmark_return: 0.006,
-      picks: [
-        { symbol: "GAMMA.NS", name: "Gamma Power", entry: 10, exit: 9.7, ret: -0.03, score: 70 },
-      ],
-    },
-    {
-      as_of: "2024-03-01",
-      exit_date: null,
-      status: "cash",
-      pick_return: null,
-      benchmark_return: null,
-      picks: [],
-    },
-    {
-      as_of: "2024-04-01",
-      exit_date: null,
-      status: "open",
-      pick_return: null,
-      benchmark_return: null,
-      picks: [
-        {
-          symbol: "ALPHA.NS",
-          name: "Alpha Industries",
-          entry: 120,
-          exit: null,
-          ret: null,
-          score: 60,
-        },
-      ],
-    },
-  ],
-};
-
-export function listItem(run: BacktestOut): RunListItem {
-  const { id, strategy_id, strategy_name, params, start, end, status, error, created_at } = run;
-  return {
-    id,
-    strategy_id,
-    strategy_name,
-    params,
-    start,
-    end,
-    status,
-    error,
-    created_at,
-    finished_at: run.finished_at,
-    headline: run.headline,
-  };
-}

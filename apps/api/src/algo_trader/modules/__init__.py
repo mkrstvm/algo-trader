@@ -1,1 +1,1 @@
-"""Feature modules: market, screener, backtest."""
+"""Feature modules: market, screener, daytrader."""

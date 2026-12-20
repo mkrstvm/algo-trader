@@ -1,29 +1,6 @@
 {
   "components": {
     "schemas": {
-      "BacktestStarted": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "status": {
-            "enum": [
-              "running",
-              "done",
-              "failed"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "status"
-        ],
-        "title": "BacktestStarted",
-        "type": "object"
-      },
       "BarOut": {
         "properties": {
           "adj_close": {
@@ -96,6 +73,81 @@
           "bars"
         ],
         "title": "BarsOut",
+        "type": "object"
+      },
+      "ChartPoint": {
+        "properties": {
+          "close": {
+            "title": "Close",
+            "type": "number"
+          },
+          "t": {
+            "title": "T",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t",
+          "close"
+        ],
+        "title": "ChartPoint",
+        "type": "object"
+      },
+      "ChartRange": {
+        "enum": [
+          "1d",
+          "1m",
+          "6m",
+          "1y"
+        ],
+        "type": "string"
+      },
+      "DayRow": {
+        "properties": {
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "close": {
+            "title": "Close",
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "so_far": {
+            "title": "So Far",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "date",
+          "close",
+          "change",
+          "change_pct",
+          "so_far"
+        ],
+        "title": "DayRow",
         "type": "object"
       },
       "DayTraderActionOut": {
@@ -554,43 +606,6 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
-      "Headline": {
-        "properties": {
-          "avg_excess_return": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Avg Excess Return"
-          },
-          "hit_rate": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hit Rate"
-          },
-          "periods": {
-            "title": "Periods",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "periods",
-          "hit_rate",
-          "avg_excess_return"
-        ],
-        "title": "Headline",
-        "type": "object"
-      },
       "Health": {
         "properties": {
           "database": {
@@ -629,6 +644,9 @@
               }
             ]
           },
+          "prices": {
+            "$ref": "#/components/schemas/PricesJobOut"
+          },
           "running": {
             "title": "Running",
             "type": "boolean"
@@ -649,79 +667,23 @@
           "source",
           "running",
           "last",
-          "symbols"
+          "symbols",
+          "prices"
         ],
         "title": "MarketStatus",
         "type": "object"
       },
-      "PeriodOut": {
+      "NameIn": {
         "properties": {
-          "as_of": {
-            "format": "date",
-            "title": "As Of",
-            "type": "string"
-          },
-          "benchmark_return": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Benchmark Return"
-          },
-          "exit_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Exit Date"
-          },
-          "pick_return": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pick Return"
-          },
-          "picks": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Picks",
-            "type": "array"
-          },
-          "status": {
-            "enum": [
-              "closed",
-              "open",
-              "cash"
-            ],
-            "title": "Status",
+          "name": {
+            "title": "Name",
             "type": "string"
           }
         },
         "required": [
-          "as_of",
-          "exit_date",
-          "status",
-          "picks",
-          "pick_return",
-          "benchmark_return"
+          "name"
         ],
-        "title": "PeriodOut",
+        "title": "NameIn",
         "type": "object"
       },
       "PickOut": {
@@ -821,6 +783,221 @@
           "brokers"
         ],
         "title": "Plugins",
+        "type": "object"
+      },
+      "PricesJobOut": {
+        "properties": {
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "retry_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry At"
+          },
+          "symbols": {
+            "title": "Symbols",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "last_run_at",
+          "last_success_at",
+          "last_error",
+          "symbols",
+          "retry_at"
+        ],
+        "title": "PricesJobOut",
+        "type": "object"
+      },
+      "QuoteOut": {
+        "description": "A stock's latest price. Floats in rupees: market data, not money.\n\nkind \"minute\": from the latest 1-minute bar, which started at `as_of`. kind \"close\": the\nlatest daily close, from `close_date`. kind \"none\": no price yet.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "close_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Date"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "kind": {
+            "enum": [
+              "minute",
+              "close",
+              "none"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          },
+          "prev_close": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Close"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "price",
+          "prev_close",
+          "change",
+          "change_pct",
+          "open",
+          "high",
+          "low",
+          "volume",
+          "kind",
+          "as_of",
+          "close_date"
+        ],
+        "title": "QuoteOut",
         "type": "object"
       },
       "RefreshResultOut": {
@@ -948,231 +1125,6 @@
         "title": "RuleOut",
         "type": "object"
       },
-      "RunListItem": {
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "end": {
-            "format": "date",
-            "title": "End",
-            "type": "string"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
-          "headline": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Headline"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "params": {
-            "additionalProperties": true,
-            "title": "Params",
-            "type": "object"
-          },
-          "start": {
-            "format": "date",
-            "title": "Start",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "running",
-              "done",
-              "failed"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "strategy_id": {
-            "title": "Strategy Id",
-            "type": "string"
-          },
-          "strategy_name": {
-            "title": "Strategy Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "strategy_id",
-          "strategy_name",
-          "params",
-          "start",
-          "end",
-          "status",
-          "error",
-          "created_at",
-          "finished_at",
-          "headline"
-        ],
-        "title": "RunListItem",
-        "type": "object"
-      },
-      "RunOut": {
-        "properties": {
-          "caveats": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Caveats",
-            "type": "array"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "data_source": {
-            "title": "Data Source",
-            "type": "string"
-          },
-          "end": {
-            "format": "date",
-            "title": "End",
-            "type": "string"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
-          "headline": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Headline"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "params": {
-            "additionalProperties": true,
-            "title": "Params",
-            "type": "object"
-          },
-          "periods": {
-            "items": {
-              "$ref": "#/components/schemas/PeriodOut"
-            },
-            "title": "Periods",
-            "type": "array"
-          },
-          "rebalance": {
-            "title": "Rebalance",
-            "type": "string"
-          },
-          "start": {
-            "format": "date",
-            "title": "Start",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "running",
-              "done",
-              "failed"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "strategy_id": {
-            "title": "Strategy Id",
-            "type": "string"
-          },
-          "strategy_name": {
-            "title": "Strategy Name",
-            "type": "string"
-          },
-          "summary": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Summary"
-          }
-        },
-        "required": [
-          "id",
-          "strategy_id",
-          "strategy_name",
-          "params",
-          "start",
-          "end",
-          "status",
-          "error",
-          "created_at",
-          "finished_at",
-          "headline",
-          "rebalance",
-          "data_source",
-          "summary",
-          "periods",
-          "caveats"
-        ],
-        "title": "RunOut",
-        "type": "object"
-      },
       "RunRequest": {
         "properties": {
           "as_of": {
@@ -1270,53 +1222,140 @@
         "title": "ScreenRunOut",
         "type": "object"
       },
-      "StartRequest": {
+      "SessionOut": {
         "properties": {
-          "end": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_update_at": {
             "anyOf": [
               {
-                "format": "date",
+                "format": "date-time",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "End"
+            "title": "Last Update At"
           },
-          "params": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
+          "nifty": {
+            "$ref": "#/components/schemas/QuoteOut"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed",
+              "no_trading"
             ],
-            "title": "Params"
-          },
-          "start": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start"
-          },
-          "strategy_id": {
-            "title": "Strategy Id",
+            "title": "Status",
             "type": "string"
           }
         },
         "required": [
-          "strategy_id"
+          "status",
+          "label",
+          "stale",
+          "last_update_at",
+          "nifty"
         ],
-        "title": "StartRequest",
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "StockHit": {
+        "properties": {
+          "industry": {
+            "title": "Industry",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "industry"
+        ],
+        "title": "StockHit",
+        "type": "object"
+      },
+      "StockOut": {
+        "properties": {
+          "history_loading": {
+            "title": "History Loading",
+            "type": "boolean"
+          },
+          "industry": {
+            "title": "Industry",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ChartPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/QuoteOut"
+          },
+          "range": {
+            "$ref": "#/components/schemas/ChartRange"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "week52_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week52 High"
+          },
+          "week52_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week52 Low"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "industry",
+          "quote",
+          "week52_low",
+          "week52_high",
+          "range",
+          "points",
+          "history_loading"
+        ],
+        "title": "StockOut",
         "type": "object"
       },
       "StrategyOut": {
@@ -1416,6 +1455,19 @@
           "hold_days"
         ],
         "title": "StrategyRef",
+        "type": "object"
+      },
+      "SymbolIn": {
+        "properties": {
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol"
+        ],
+        "title": "SymbolIn",
         "type": "object"
       },
       "SymbolOut": {
@@ -1519,6 +1571,50 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WatchlistItemOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "name"
+        ],
+        "title": "WatchlistItemOut",
+        "type": "object"
+      },
+      "WatchlistOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WatchlistItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "items"
+        ],
+        "title": "WatchlistOut",
+        "type": "object"
       }
     }
   },
@@ -1528,112 +1624,6 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/backtests": {
-      "get": {
-        "operationId": "list_backtests_api_backtests_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/RunListItem"
-                  },
-                  "title": "Response List Backtests Api Backtests Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "List Backtests"
-      },
-      "post": {
-        "operationId": "start_backtest_api_backtests_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StartRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BacktestStarted"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "Unknown strategy"
-          },
-          "409": {
-            "description": "Busy or no data"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Start Backtest"
-      }
-    },
-    "/api/backtests/{run_id}": {
-      "get": {
-        "operationId": "get_backtest_api_backtests__run_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "run_id",
-            "required": true,
-            "schema": {
-              "title": "Run Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RunOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "description": "No such run"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Backtest"
-      }
-    },
     "/api/daytrader/config": {
       "get": {
         "operationId": "get_config_api_daytrader_config_get",
@@ -1981,6 +1971,25 @@
         "summary": "Refresh Now"
       }
     },
+    "/api/market/session": {
+      "get": {
+        "description": "Whether the market is open, whether prices are updating, and the Nifty 50.",
+        "operationId": "market_session_api_market_session_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Market Session"
+      }
+    },
     "/api/market/status": {
       "get": {
         "operationId": "market_status_api_market_status_get",
@@ -2015,6 +2024,44 @@
           }
         },
         "summary": "Plugins"
+      }
+    },
+    "/api/quotes": {
+      "get": {
+        "description": "Latest prices for comma-separated NSE symbols, in the order asked. A stock with no\n1-minute price yet is fetched in the background; ask again for it.",
+        "operationId": "get_quotes_api_quotes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "symbols",
+            "required": true,
+            "schema": {
+              "maxLength": 2500,
+              "title": "Symbols",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteOut"
+                  },
+                  "title": "Response Get Quotes Api Quotes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Unknown stock, or none or too many"
+          }
+        },
+        "summary": "Get Quotes"
       }
     },
     "/api/screens/run": {
@@ -2124,6 +2171,163 @@
         "summary": "Screens Today"
       }
     },
+    "/api/stocks/search": {
+      "get": {
+        "description": "Up to 20 Nifty 500 stocks whose symbol or name matches `q`, best first.",
+        "operationId": "search_stocks_api_stocks_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 40,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StockHit"
+                  },
+                  "title": "Response Search Stocks Api Stocks Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Stocks"
+      }
+    },
+    "/api/stocks/{symbol}": {
+      "get": {
+        "description": "A stock's price, its 52-week range and chart points. Prices are raw closes.\n\nA stock with no daily bars starts loading them (`history_loading`); ask again. A stock with\nno 1-minute price is fetched in the background. Either way it is kept fresh while viewed.",
+        "operationId": "get_stock_api_stocks__symbol__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "range",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ChartRange",
+              "default": "1m"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not a Nifty 500 stock"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Stock"
+      }
+    },
+    "/api/stocks/{symbol}/days": {
+      "get": {
+        "description": "Day by day, newest first: each close (raw) and its change from the day before.\n\nToday comes first, marked `so_far`, while the latest 1-minute price is newer than the last\ndaily close. `limit` counts every row.",
+        "operationId": "stock_days_api_stocks__symbol__days_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 250,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DayRow"
+                  },
+                  "title": "Response Stock Days Api Stocks  Symbol  Days Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not a Nifty 500 stock"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stock Days"
+      }
+    },
     "/api/strategies": {
       "get": {
         "operationId": "strategies_api_strategies_get",
@@ -2144,6 +2348,267 @@
           }
         },
         "summary": "Strategies"
+      }
+    },
+    "/api/watchlists": {
+      "get": {
+        "description": "Every watchlist, oldest first. The first call makes \"My watchlist\".",
+        "operationId": "list_watchlists_api_watchlists_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WatchlistOut"
+                  },
+                  "title": "Response List Watchlists Api Watchlists Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Watchlists"
+      },
+      "post": {
+        "operationId": "new_watchlist_api_watchlists_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Ten lists already, or the name is taken"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "New Watchlist"
+      }
+    },
+    "/api/watchlists/{list_id}": {
+      "delete": {
+        "operationId": "delete_watchlist_api_watchlists__list_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such list"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Watchlist"
+      },
+      "patch": {
+        "operationId": "rename_watchlist_api_watchlists__list_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such list"
+          },
+          "409": {
+            "description": "Name taken"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename Watchlist"
+      }
+    },
+    "/api/watchlists/{list_id}/items": {
+      "post": {
+        "description": "Add a stock to the end of a list: 201, or 200 if it's already there. A new stock's price\nis fetched in the background, and its daily history too if it's outside the Nifty 50.",
+        "operationId": "add_to_watchlist_api_watchlists__list_id__items_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SymbolIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistOut"
+                }
+              }
+            },
+            "description": "Already in the list"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such list"
+          },
+          "409": {
+            "description": "The list is full"
+          },
+          "422": {
+            "description": "Not a Nifty 500 stock"
+          }
+        },
+        "summary": "Add To Watchlist"
+      }
+    },
+    "/api/watchlists/{list_id}/items/{symbol}": {
+      "delete": {
+        "description": "Take a stock off a list (fine if it isn't on it).",
+        "operationId": "remove_from_watchlist_api_watchlists__list_id__items__symbol__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "list_id",
+            "required": true,
+            "schema": {
+              "title": "List Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such list"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove From Watchlist"
       }
     }
   }

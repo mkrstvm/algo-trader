@@ -19,9 +19,11 @@ TABLES = [
     "daily_bars",
     "screen_runs",
     "screen_picks",
-    "backtest_runs",
-    "backtest_periods",
     "daytrader_runs",
+    "quotes",
+    "intraday_bars",
+    "watchlist_items",
+    "watchlists",
 ]
 
 # Keep in step with infra/docker-compose.yml.

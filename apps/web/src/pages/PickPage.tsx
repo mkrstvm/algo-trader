@@ -2,11 +2,13 @@ import { api, type BarOut, type PickOut } from "@algo-trader/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 
+import { AddToWatchlist } from "../components/AddToWatchlist";
 import { QueryState } from "../components/QueryState";
 import { SERIES_COLOURS } from "../components/chartColours";
 import { LazyTimeChart as TimeChart } from "../components/LazyTimeChart";
 import { Notice, Page, QualityNotice, ScoreBar, Section, Stat } from "../components/ui";
 import { changeWords, day, inr, num, pct } from "../format";
+import { nseSymbol } from "../symbols";
 
 const percent = (v: number) => `${num(v, 1)}%`;
 
@@ -78,16 +80,25 @@ export default function PickPage() {
             </Page>
           );
         }
+        const nse = nseSymbol(pick.symbol);
         return (
           <Page
             title={pick.name}
             subtitle={`${pick.symbol}, picked by ${data.strategy.name} on ${day(data.as_of)}`}
+            actions={<AddToWatchlist symbol={nse} />}
           >
             <div className="grid grid-cols-3 gap-3">
               <Stat label="Price" value={inr(pick.price)} hint="Last close" />
               <Stat label="Rank" value={`${pick.rank} of ${data.picks.length}`} />
               <Stat label="Score" value={<ScoreBar score={pick.score} />} />
             </div>
+            <Link
+              to="/stocks/$symbol"
+              params={{ symbol: nse }}
+              className="inline-flex min-h-11 items-center text-sm text-marigold underline-offset-2 hover:underline"
+            >
+              Live price and day by day
+            </Link>
             <QualityNotice strategyId={data.strategy.id} />
             <Section title="Why it was picked">
               <ul className="list-disc space-y-1 pl-5">
@@ -150,7 +161,7 @@ function PriceChart({ symbol }: { symbol: string }) {
 function BackLink() {
   return (
     <Link
-      to="/"
+      to="/picks"
       className="inline-flex min-h-11 items-center text-sm text-marigold underline-offset-2 hover:underline"
     >
       Back to Today
