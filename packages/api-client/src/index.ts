@@ -33,6 +33,18 @@ export type WatchlistOut = S["WatchlistOut"];
 export type WatchlistItemOut = S["WatchlistItemOut"];
 export type PricesJobOut = S["PricesJobOut"];
 export type StockRange = StockOut["range"];
+export type Balance = S["BalanceOut"];
+export type SavingsEntry = S["EntryOut"];
+export type EntriesPage = S["EntriesOut"];
+export type OrderIn = S["OrderBody"];
+export type OrderPreview = S["PreviewOut"];
+export type OrderOut = S["OrderOut"];
+export type PortfolioOut = S["PortfolioOut"];
+export type PortfolioRow = S["RowOut"];
+export type PortfolioSummary = S["SummaryOut"];
+export type DayPnlOut = S["DayOut"];
+export type StockPosition = S["PositionOut"];
+export type TradingSettings = S["SettingsOut"];
 
 export class ApiError extends Error {
   readonly status: number;
@@ -128,6 +140,28 @@ export const api = {
     call<WatchlistOut>("POST", `/api/watchlists/${id}/items`, { symbol }),
   removeFromWatchlist: (id: number, symbol: string) =>
     call<WatchlistOut>("DELETE", `/api/watchlists/${id}/items/${enc(symbol)}`),
+  getSavings: () => call<Balance>("GET", "/api/savings"),
+  getSavingsEntries: (beforeId?: number) =>
+    call<EntriesPage>(
+      "GET",
+      beforeId === undefined
+        ? "/api/savings/entries"
+        : `/api/savings/entries?before_id=${beforeId}`,
+    ),
+  addMoney: (paise: number) => call<Balance>("POST", "/api/savings/add", { amount_paise: paise }),
+  takeOut: (paise: number) =>
+    call<Balance>("POST", "/api/savings/take-out", { amount_paise: paise }),
+  previewOrder: (order: OrderIn) => call<OrderPreview>("POST", "/api/orders/preview", order),
+  placeOrder: (order: OrderIn) => call<OrderOut>("POST", "/api/orders", order),
+  getOrders: () => call<OrderOut[]>("GET", "/api/orders"),
+  cancelOrder: (id: number) => call<OrderOut>("POST", `/api/orders/${id}/cancel`),
+  getPortfolio: () => call<PortfolioOut>("GET", "/api/portfolio"),
+  getPortfolioDays: (limit = 30) => call<DayPnlOut[]>("GET", `/api/portfolio/days?limit=${limit}`),
+  getStockPosition: (symbol: string) =>
+    call<StockPosition>("GET", `/api/portfolio/stocks/${enc(symbol)}`),
+  getTradingSettings: () => call<TradingSettings>("GET", "/api/trading/settings"),
+  putTradingSettings: (settings: TradingSettings) =>
+    call<TradingSettings>("PUT", "/api/trading/settings", settings),
 };
 
 /** GET /api/health. Resolves for 200 and 503 (both carry a Health body); throws otherwise. */

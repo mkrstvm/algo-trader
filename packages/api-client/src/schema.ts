@@ -182,6 +182,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Orders
+         * @description Orders, newest first.
+         */
+        get: operations["get_orders_api_orders_get"];
+        put?: never;
+        /** Post Order */
+        post: operations["post_order_api_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Preview
+         * @description Cost, charges, money available and when it would fill, with any problems in words.
+         */
+        post: operations["post_preview_api_orders_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Cancel */
+        post: operations["post_cancel_api_orders__order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plugins": {
         parameters: {
             query?: never;
@@ -191,6 +249,63 @@ export interface paths {
         };
         /** Plugins */
         get: operations["plugins_api_plugins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Portfolio */
+        get: operations["get_portfolio_api_portfolio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portfolio/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Days
+         * @description Your P&L and total value by trading day, newest first.
+         */
+        get: operations["get_days_api_portfolio_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portfolio/stocks/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Position
+         * @description Your shares of one stock, and your P&L on it by day (the stock page).
+         */
+        get: operations["get_position_api_portfolio_stocks__symbol__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -214,6 +329,77 @@ export interface paths {
         get: operations["get_quotes_api_quotes_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/savings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Savings */
+        get: operations["get_savings_api_savings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/savings/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Add */
+        post: operations["post_add_api_savings_add_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/savings/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Entries
+         * @description The history, newest first, in pages.
+         */
+        get: operations["get_entries_api_savings_entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/savings/take-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Take Out */
+        post: operations["post_take_out_api_savings_take_out_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -354,6 +540,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trading/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_trading_settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_trading_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/watchlists": {
         parameters: {
             query?: never;
@@ -438,6 +642,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AmountIn */
+        AmountIn: {
+            /** Amount Paise */
+            amount_paise: number;
+        };
+        /** BalanceOut */
+        BalanceOut: {
+            /** Available Paise */
+            available_paise: number;
+            /** Balance Paise */
+            balance_paise: number;
+            /** Blocked Paise */
+            blocked_paise: number;
+        };
         /** BarOut */
         BarOut: {
             /** Adj Close */
@@ -472,6 +690,18 @@ export interface components {
         };
         /** @enum {string} */
         ChartRange: "1d" | "1m" | "6m" | "1y";
+        /** DayOut */
+        DayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Pnl Paise */
+            pnl_paise: number;
+            /** Value Paise */
+            value_paise: number;
+        };
         /** DayRow */
         DayRow: {
             /** Change */
@@ -652,6 +882,33 @@ export interface components {
             /** Workspace Ready */
             workspace_ready: boolean;
         };
+        /** EntriesOut */
+        EntriesOut: {
+            /** Entries */
+            entries: components["schemas"]["EntryOut"][];
+            /** Next Before Id */
+            next_before_id: number | null;
+        };
+        /** EntryOut */
+        EntryOut: {
+            /** Amount Paise */
+            amount_paise: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Balance Paise */
+            balance_paise: number;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Order Id */
+            order_id: number | null;
+            /** Words */
+            words: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -685,6 +942,77 @@ export interface components {
         NameIn: {
             /** Name */
             name: string;
+        };
+        /**
+         * OrderBody
+         * @description An order, in Kite's names; prices in paise.
+         */
+        OrderBody: {
+            /**
+             * Order Type
+             * @enum {string}
+             */
+            order_type: "MARKET" | "LIMIT" | "SL-M";
+            /** Price Paise */
+            price_paise?: number | null;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "CNC" | "MIS";
+            /** Quantity */
+            quantity: number;
+            /** Tradingsymbol */
+            tradingsymbol: string;
+            /**
+             * Transaction Type
+             * @enum {string}
+             */
+            transaction_type: "BUY" | "SELL";
+            /** Trigger Price Paise */
+            trigger_price_paise?: number | null;
+        };
+        /** OrderOut */
+        OrderOut: {
+            /** Average Price Paise */
+            average_price_paise: number | null;
+            /** Blocked Paise */
+            blocked_paise: number;
+            /** Charges Paise */
+            charges_paise: number | null;
+            /** Exchange */
+            exchange: string;
+            /** Filled At */
+            filled_at: string | null;
+            /** Name */
+            name: string;
+            /** Order Id */
+            order_id: number;
+            /** Order Type */
+            order_type: string;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Price Paise */
+            price_paise: number | null;
+            /** Product */
+            product: string;
+            /** Quantity */
+            quantity: number;
+            /** Status */
+            status: string;
+            /** Status Message */
+            status_message: string | null;
+            /** Tag */
+            tag: string | null;
+            /** Tradingsymbol */
+            tradingsymbol: string;
+            /** Transaction Type */
+            transaction_type: string;
+            /** Trigger Price Paise */
+            trigger_price_paise: number | null;
         };
         /** PickOut */
         PickOut: {
@@ -720,6 +1048,70 @@ export interface components {
             data_sources: components["schemas"]["PluginOut"][];
             /** Strategies */
             strategies: components["schemas"]["PluginOut"][];
+        };
+        /** PortfolioOut */
+        PortfolioOut: {
+            /** Holdings */
+            holdings: components["schemas"]["RowOut"][];
+            /** Intraday */
+            intraday: components["schemas"]["RowOut"][];
+            summary: components["schemas"]["SummaryOut"];
+        };
+        /** PositionDayOut */
+        PositionDayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Pnl Paise */
+            pnl_paise: number;
+            /** Shares */
+            shares: number;
+        };
+        /** PositionOut */
+        PositionOut: {
+            /** Avg Paise */
+            avg_paise: number | null;
+            /** Cost Paise */
+            cost_paise: number;
+            /** Days */
+            days: components["schemas"]["PositionDayOut"][];
+            /** Name */
+            name: string;
+            /** Pnl Paise */
+            pnl_paise: number;
+            /** Pnl Pct */
+            pnl_pct: number | null;
+            /** Price Paise */
+            price_paise: number | null;
+            /** Shares */
+            shares: number;
+            /** Today Pnl Paise */
+            today_pnl_paise: number;
+            /** Tradingsymbol */
+            tradingsymbol: string;
+            /** Value Paise */
+            value_paise: number;
+        };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Available Paise */
+            available_paise: number;
+            /** Charges Paise */
+            charges_paise: number;
+            /** Errors */
+            errors: string[];
+            /** Free Shares */
+            free_shares: number;
+            /** Note */
+            note: string;
+            /** Price Paise */
+            price_paise: number | null;
+            /** Total Paise */
+            total_paise: number;
+            /** Value Paise */
+            value_paise: number;
         };
         /** PricesJobOut */
         PricesJobOut: {
@@ -807,6 +1199,33 @@ export interface components {
              */
             started_at: string;
         };
+        /** RowOut */
+        RowOut: {
+            /** Avg Paise */
+            avg_paise: number;
+            /** Cost Paise */
+            cost_paise: number;
+            /** Day Change Pct */
+            day_change_pct: number | null;
+            /** Name */
+            name: string;
+            /** Pnl Paise */
+            pnl_paise: number;
+            /** Pnl Pct */
+            pnl_pct: number | null;
+            /** Price Paise */
+            price_paise: number;
+            /** Product */
+            product: string;
+            /** Shares */
+            shares: number;
+            /** Today Pnl Paise */
+            today_pnl_paise: number;
+            /** Tradingsymbol */
+            tradingsymbol: string;
+            /** Value Paise */
+            value_paise: number;
+        };
         /** RuleOut */
         RuleOut: {
             /** Rule */
@@ -865,6 +1284,19 @@ export interface components {
              * @enum {string}
              */
             status: "open" | "closed" | "no_trading";
+        };
+        /** SettingsBody */
+        SettingsBody: {
+            /**
+             * Squareoff At
+             * Format: time
+             */
+            squareoff_at: string;
+        };
+        /** SettingsOut */
+        SettingsOut: {
+            /** Squareoff At */
+            squareoff_at: string;
         };
         /** StockHit */
         StockHit: {
@@ -937,6 +1369,29 @@ export interface components {
             name: string;
             /** Summary */
             summary: string;
+        };
+        /** SummaryOut */
+        SummaryOut: {
+            /** Available Paise */
+            available_paise: number;
+            /** Charges Paise */
+            charges_paise: number;
+            /** Current Paise */
+            current_paise: number;
+            /** Invested Paise */
+            invested_paise: number;
+            /** Overall Paise */
+            overall_paise: number;
+            /** Pnl Paise */
+            pnl_paise: number;
+            /** Pnl Pct */
+            pnl_pct: number | null;
+            /** Realised Paise */
+            realised_paise: number;
+            /** Today Pct */
+            today_pct: number | null;
+            /** Today Pnl Paise */
+            today_pnl_paise: number;
         };
         /** SymbolIn */
         SymbolIn: {
@@ -1365,6 +1820,146 @@ export interface operations {
             };
         };
     };
+    get_orders_api_orders_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_order_api_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description A problem with the order, in words */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    post_preview_api_orders_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_cancel_api_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description No such order */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not waiting */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     plugins_api_plugins_get: {
         parameters: {
             query?: never;
@@ -1381,6 +1976,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Plugins"];
+                };
+            };
+        };
+    };
+    get_portfolio_api_portfolio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioOut"];
+                };
+            };
+        };
+    };
+    get_days_api_portfolio_days_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_position_api_portfolio_stocks__symbol__get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionOut"];
+                };
+            };
+            /** @description Not a Nifty 500 stock */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1406,6 +2092,120 @@ export interface operations {
                 };
             };
             /** @description Unknown stock, or none or too many */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_savings_api_savings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceOut"];
+                };
+            };
+        };
+    };
+    post_add_api_savings_add_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AmountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceOut"];
+                };
+            };
+            /** @description Out of range */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_entries_api_savings_entries_get: {
+        parameters: {
+            query?: {
+                before_id?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_take_out_api_savings_take_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AmountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceOut"];
+                };
+            };
+            /** @description Out of range, or more than is available */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1654,6 +2454,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StrategyOut"][];
                 };
+            };
+        };
+    };
+    get_settings_api_trading_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+        };
+    };
+    put_settings_api_trading_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description A time outside 3:00 pm to 3:25 pm */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
