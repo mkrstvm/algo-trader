@@ -27,6 +27,7 @@ from algo_trader.modules.market.routes import router as market_router
 from algo_trader.modules.market.stocks import router as stocks_router
 from algo_trader.modules.screener.routes import router as screener_router
 from algo_trader.modules.screener.service import run_default_screens
+from algo_trader.modules.trading.routes import router as trading_router
 from algo_trader.modules.watchlist.routes import router as watchlist_router
 from algo_trader.modules.watchlist.service import watched_symbols
 
@@ -111,6 +112,7 @@ def create_app(
     app.include_router(screener_router)
     app.include_router(daytrader_router)
     app.include_router(watchlist_router)
+    app.include_router(trading_router)
 
     @app.get("/api/health", response_model=Health, responses={503: {"model": Health}})
     async def health(
