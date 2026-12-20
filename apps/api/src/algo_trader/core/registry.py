@@ -4,7 +4,9 @@ from collections.abc import Iterable
 from functools import cache
 from typing import Protocol
 
-from algo_trader.core.plugins import Broker, DataSource, Strategy
+from algo_trader.core.broker import Broker
+from algo_trader.core.plugins import DataSource, Strategy
+from algo_trader.plugins.brokers.paper import PaperBroker
 from algo_trader.plugins.data.yahoo import YahooDataSource
 from algo_trader.plugins.strategies.pullback_uptrend import PullbackUptrend
 from algo_trader.plugins.strategies.quality_discount import QualityDiscount
@@ -38,7 +40,7 @@ def strategies() -> dict[str, Strategy]:
 
 @cache
 def brokers() -> dict[str, Broker]:
-    return build([])  # Phase 1: paper; Phase 2: kite
+    return build([PaperBroker()])  # Phase 2 adds Kite, behind its own real-money switch
 
 
 def data_source(source_id: str) -> DataSource:

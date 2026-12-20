@@ -106,4 +106,54 @@ describe("api client", () => {
     ]);
     expect(JSON.parse(calls[0]?.[1].body as string)).toEqual({ name: "Banks" });
   });
+
+  it("calls savings, orders, portfolio and settings", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({}), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const order = {
+      tradingsymbol: "M&M",
+      transaction_type: "BUY" as const,
+      product: "CNC" as const,
+      order_type: "LIMIT" as const,
+      quantity: 2,
+      price_paise: 280000,
+    };
+    await api.getSavings();
+    await api.getSavingsEntries();
+    await api.getSavingsEntries(41);
+    await api.addMoney(50000000);
+    await api.takeOut(10000);
+    await api.previewOrder(order);
+    await api.placeOrder(order);
+    await api.getOrders();
+    await api.cancelOrder(7);
+    await api.getPortfolio();
+    await api.getPortfolioDays();
+    await api.getPortfolioDays(250);
+    await api.getStockPosition("M&M");
+    await api.getTradingSettings();
+    await api.putTradingSettings({ squareoff_at: "15:10" });
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
+      "GET /api/savings",
+      "GET /api/savings/entries",
+      "GET /api/savings/entries?before_id=41",
+      "POST /api/savings/add",
+      "POST /api/savings/take-out",
+      "POST /api/orders/preview",
+      "POST /api/orders",
+      "GET /api/orders",
+      "POST /api/orders/7/cancel",
+      "GET /api/portfolio",
+      "GET /api/portfolio/days?limit=30",
+      "GET /api/portfolio/days?limit=250",
+      "GET /api/portfolio/stocks/M%26M",
+      "GET /api/trading/settings",
+      "PUT /api/trading/settings",
+    ]);
+    expect(JSON.parse(calls[3]?.[1].body as string)).toEqual({ amount_paise: 50000000 });
+    expect(JSON.parse(calls[4]?.[1].body as string)).toEqual({ amount_paise: 10000 });
+    expect(JSON.parse(calls[6]?.[1].body as string)).toEqual(order);
+    expect(JSON.parse(calls[14]?.[1].body as string)).toEqual({ squareoff_at: "15:10" });
+  });
 });

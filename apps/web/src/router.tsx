@@ -12,12 +12,17 @@ import DayTraderRunPage from "./pages/DayTraderRunPage";
 import DayTraderSkillPage from "./pages/DayTraderSkillPage";
 import HealthPage from "./pages/HealthPage";
 import HomePage from "./pages/HomePage";
+import DayPnlPage from "./pages/DayPnlPage";
+import OrdersPage from "./pages/OrdersPage";
 import PickPage from "./pages/PickPage";
 import PluginsPage from "./pages/PluginsPage";
+import PortfolioPage from "./pages/PortfolioPage";
+import SavingsPage from "./pages/SavingsPage";
 import StockPage from "./pages/StockPage";
 import StrategiesPage from "./pages/StrategiesPage";
 import StrategyPage from "./pages/StrategyPage";
 import TodayPage from "./pages/TodayPage";
+import TradingSettingsPage from "./pages/TradingSettingsPage";
 
 const rootRoute = createRootRoute({ component: Layout });
 
@@ -57,7 +62,19 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/stocks/$symbol",
     component: StockPage,
+    // ?trade=buy|sell opens the order ticket.
+    validateSearch: (s: Record<string, unknown>): { trade?: "buy" | "sell" } =>
+      s.trade === "buy" || s.trade === "sell" ? { trade: s.trade } : {},
   }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/orders", component: OrdersPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/portfolio", component: PortfolioPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/portfolio/days", component: DayPnlPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/trading-settings",
+    component: TradingSettingsPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/savings", component: SavingsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/plugins", component: PluginsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/health", component: HealthPage }),
 ]);

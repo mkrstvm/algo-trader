@@ -1,6 +1,42 @@
 {
   "components": {
     "schemas": {
+      "AmountIn": {
+        "properties": {
+          "amount_paise": {
+            "title": "Amount Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_paise"
+        ],
+        "title": "AmountIn",
+        "type": "object"
+      },
+      "BalanceOut": {
+        "properties": {
+          "available_paise": {
+            "title": "Available Paise",
+            "type": "integer"
+          },
+          "balance_paise": {
+            "title": "Balance Paise",
+            "type": "integer"
+          },
+          "blocked_paise": {
+            "title": "Blocked Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "balance_paise",
+          "blocked_paise",
+          "available_paise"
+        ],
+        "title": "BalanceOut",
+        "type": "object"
+      },
       "BarOut": {
         "properties": {
           "adj_close": {
@@ -101,6 +137,30 @@
           "1y"
         ],
         "type": "string"
+      },
+      "DayOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "pnl_paise": {
+            "title": "Pnl Paise",
+            "type": "integer"
+          },
+          "value_paise": {
+            "title": "Value Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "pnl_paise",
+          "value_paise"
+        ],
+        "title": "DayOut",
+        "type": "object"
       },
       "DayRow": {
         "properties": {
@@ -593,6 +653,85 @@
         "title": "DayTraderStateOut",
         "type": "object"
       },
+      "EntriesOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "next_before_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before Id"
+          }
+        },
+        "required": [
+          "entries",
+          "next_before_id"
+        ],
+        "title": "EntriesOut",
+        "type": "object"
+      },
+      "EntryOut": {
+        "properties": {
+          "amount_paise": {
+            "title": "Amount Paise",
+            "type": "integer"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "balance_paise": {
+            "title": "Balance Paise",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "words",
+          "amount_paise",
+          "balance_paise",
+          "order_id"
+        ],
+        "title": "EntryOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -684,6 +823,224 @@
           "name"
         ],
         "title": "NameIn",
+        "type": "object"
+      },
+      "OrderBody": {
+        "description": "An order, in Kite's names; prices in paise.",
+        "properties": {
+          "order_type": {
+            "enum": [
+              "MARKET",
+              "LIMIT",
+              "SL-M"
+            ],
+            "title": "Order Type",
+            "type": "string"
+          },
+          "price_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Paise"
+          },
+          "product": {
+            "enum": [
+              "CNC",
+              "MIS"
+            ],
+            "title": "Product",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "tradingsymbol": {
+            "title": "Tradingsymbol",
+            "type": "string"
+          },
+          "transaction_type": {
+            "enum": [
+              "BUY",
+              "SELL"
+            ],
+            "title": "Transaction Type",
+            "type": "string"
+          },
+          "trigger_price_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Price Paise"
+          }
+        },
+        "required": [
+          "tradingsymbol",
+          "transaction_type",
+          "product",
+          "order_type",
+          "quantity"
+        ],
+        "title": "OrderBody",
+        "type": "object"
+      },
+      "OrderOut": {
+        "properties": {
+          "average_price_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Price Paise"
+          },
+          "blocked_paise": {
+            "title": "Blocked Paise",
+            "type": "integer"
+          },
+          "charges_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charges Paise"
+          },
+          "exchange": {
+            "title": "Exchange",
+            "type": "string"
+          },
+          "filled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "integer"
+          },
+          "order_type": {
+            "title": "Order Type",
+            "type": "string"
+          },
+          "placed_at": {
+            "format": "date-time",
+            "title": "Placed At",
+            "type": "string"
+          },
+          "price_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Paise"
+          },
+          "product": {
+            "title": "Product",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Message"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          },
+          "tradingsymbol": {
+            "title": "Tradingsymbol",
+            "type": "string"
+          },
+          "transaction_type": {
+            "title": "Transaction Type",
+            "type": "string"
+          },
+          "trigger_price_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Price Paise"
+          }
+        },
+        "required": [
+          "order_id",
+          "tradingsymbol",
+          "name",
+          "exchange",
+          "transaction_type",
+          "product",
+          "order_type",
+          "quantity",
+          "price_paise",
+          "trigger_price_paise",
+          "status",
+          "status_message",
+          "tag",
+          "placed_at",
+          "average_price_paise",
+          "filled_at",
+          "charges_paise",
+          "blocked_paise"
+        ],
+        "title": "OrderOut",
         "type": "object"
       },
       "PickOut": {
@@ -783,6 +1140,203 @@
           "brokers"
         ],
         "title": "Plugins",
+        "type": "object"
+      },
+      "PortfolioOut": {
+        "properties": {
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Holdings",
+            "type": "array"
+          },
+          "intraday": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Intraday",
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SummaryOut"
+          }
+        },
+        "required": [
+          "summary",
+          "holdings",
+          "intraday"
+        ],
+        "title": "PortfolioOut",
+        "type": "object"
+      },
+      "PositionDayOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "pnl_paise": {
+            "title": "Pnl Paise",
+            "type": "integer"
+          },
+          "shares": {
+            "title": "Shares",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "shares",
+          "pnl_paise"
+        ],
+        "title": "PositionDayOut",
+        "type": "object"
+      },
+      "PositionOut": {
+        "properties": {
+          "avg_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Paise"
+          },
+          "cost_paise": {
+            "title": "Cost Paise",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/PositionDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pnl_paise": {
+            "title": "Pnl Paise",
+            "type": "integer"
+          },
+          "pnl_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl Pct"
+          },
+          "price_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Paise"
+          },
+          "shares": {
+            "title": "Shares",
+            "type": "integer"
+          },
+          "today_pnl_paise": {
+            "title": "Today Pnl Paise",
+            "type": "integer"
+          },
+          "tradingsymbol": {
+            "title": "Tradingsymbol",
+            "type": "string"
+          },
+          "value_paise": {
+            "title": "Value Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tradingsymbol",
+          "name",
+          "shares",
+          "cost_paise",
+          "avg_paise",
+          "price_paise",
+          "value_paise",
+          "pnl_paise",
+          "pnl_pct",
+          "today_pnl_paise",
+          "days"
+        ],
+        "title": "PositionOut",
+        "type": "object"
+      },
+      "PreviewOut": {
+        "properties": {
+          "available_paise": {
+            "title": "Available Paise",
+            "type": "integer"
+          },
+          "charges_paise": {
+            "title": "Charges Paise",
+            "type": "integer"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "free_shares": {
+            "title": "Free Shares",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "price_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Paise"
+          },
+          "total_paise": {
+            "title": "Total Paise",
+            "type": "integer"
+          },
+          "value_paise": {
+            "title": "Value Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "price_paise",
+          "value_paise",
+          "charges_paise",
+          "total_paise",
+          "available_paise",
+          "free_shares",
+          "note",
+          "errors"
+        ],
+        "title": "PreviewOut",
         "type": "object"
       },
       "PricesJobOut": {
@@ -1107,6 +1661,88 @@
         "title": "RefreshStatusOut",
         "type": "object"
       },
+      "RowOut": {
+        "properties": {
+          "avg_paise": {
+            "title": "Avg Paise",
+            "type": "integer"
+          },
+          "cost_paise": {
+            "title": "Cost Paise",
+            "type": "integer"
+          },
+          "day_change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change Pct"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pnl_paise": {
+            "title": "Pnl Paise",
+            "type": "integer"
+          },
+          "pnl_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl Pct"
+          },
+          "price_paise": {
+            "title": "Price Paise",
+            "type": "integer"
+          },
+          "product": {
+            "title": "Product",
+            "type": "string"
+          },
+          "shares": {
+            "title": "Shares",
+            "type": "integer"
+          },
+          "today_pnl_paise": {
+            "title": "Today Pnl Paise",
+            "type": "integer"
+          },
+          "tradingsymbol": {
+            "title": "Tradingsymbol",
+            "type": "string"
+          },
+          "value_paise": {
+            "title": "Value Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tradingsymbol",
+          "name",
+          "product",
+          "shares",
+          "avg_paise",
+          "price_paise",
+          "value_paise",
+          "cost_paise",
+          "pnl_paise",
+          "pnl_pct",
+          "today_pnl_paise",
+          "day_change_pct"
+        ],
+        "title": "RowOut",
+        "type": "object"
+      },
       "RuleOut": {
         "properties": {
           "rule": {
@@ -1265,6 +1901,33 @@
           "nifty"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "SettingsBody": {
+        "properties": {
+          "squareoff_at": {
+            "format": "time",
+            "title": "Squareoff At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "squareoff_at"
+        ],
+        "title": "SettingsBody",
+        "type": "object"
+      },
+      "SettingsOut": {
+        "properties": {
+          "squareoff_at": {
+            "title": "Squareoff At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "squareoff_at"
+        ],
+        "title": "SettingsOut",
         "type": "object"
       },
       "StockHit": {
@@ -1455,6 +2118,78 @@
           "hold_days"
         ],
         "title": "StrategyRef",
+        "type": "object"
+      },
+      "SummaryOut": {
+        "properties": {
+          "available_paise": {
+            "title": "Available Paise",
+            "type": "integer"
+          },
+          "charges_paise": {
+            "title": "Charges Paise",
+            "type": "integer"
+          },
+          "current_paise": {
+            "title": "Current Paise",
+            "type": "integer"
+          },
+          "invested_paise": {
+            "title": "Invested Paise",
+            "type": "integer"
+          },
+          "overall_paise": {
+            "title": "Overall Paise",
+            "type": "integer"
+          },
+          "pnl_paise": {
+            "title": "Pnl Paise",
+            "type": "integer"
+          },
+          "pnl_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl Pct"
+          },
+          "realised_paise": {
+            "title": "Realised Paise",
+            "type": "integer"
+          },
+          "today_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today Pct"
+          },
+          "today_pnl_paise": {
+            "title": "Today Pnl Paise",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "invested_paise",
+          "current_paise",
+          "pnl_paise",
+          "pnl_pct",
+          "today_pnl_paise",
+          "today_pct",
+          "realised_paise",
+          "charges_paise",
+          "overall_paise",
+          "available_paise"
+        ],
+        "title": "SummaryOut",
         "type": "object"
       },
       "SymbolIn": {
@@ -2008,6 +2743,166 @@
         "summary": "Market Status"
       }
     },
+    "/api/orders": {
+      "get": {
+        "description": "Orders, newest first.",
+        "operationId": "get_orders_api_orders_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderOut"
+                  },
+                  "title": "Response Get Orders Api Orders Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Orders"
+      },
+      "post": {
+        "operationId": "post_order_api_orders_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "A problem with the order, in words"
+          }
+        },
+        "summary": "Post Order"
+      }
+    },
+    "/api/orders/preview": {
+      "post": {
+        "description": "Cost, charges, money available and when it would fill, with any problems in words.",
+        "operationId": "post_preview_api_orders_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Preview"
+      }
+    },
+    "/api/orders/{order_id}/cancel": {
+      "post": {
+        "operationId": "post_cancel_api_orders__order_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such order"
+          },
+          "409": {
+            "description": "Not waiting"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Cancel"
+      }
+    },
     "/api/plugins": {
       "get": {
         "operationId": "plugins_api_plugins_get",
@@ -2024,6 +2919,126 @@
           }
         },
         "summary": "Plugins"
+      }
+    },
+    "/api/portfolio": {
+      "get": {
+        "operationId": "get_portfolio_api_portfolio_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Portfolio"
+      }
+    },
+    "/api/portfolio/days": {
+      "get": {
+        "description": "Your P&L and total value by trading day, newest first.",
+        "operationId": "get_days_api_portfolio_days_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 250,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DayOut"
+                  },
+                  "title": "Response Get Days Api Portfolio Days Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Days"
+      }
+    },
+    "/api/portfolio/stocks/{symbol}": {
+      "get": {
+        "description": "Your shares of one stock, and your P&L on it by day (the stock page).",
+        "operationId": "get_position_api_portfolio_stocks__symbol__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 250,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not a Nifty 500 stock"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Position"
       }
     },
     "/api/quotes": {
@@ -2062,6 +3077,145 @@
           }
         },
         "summary": "Get Quotes"
+      }
+    },
+    "/api/savings": {
+      "get": {
+        "operationId": "get_savings_api_savings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Savings"
+      }
+    },
+    "/api/savings/add": {
+      "post": {
+        "operationId": "post_add_api_savings_add_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Out of range"
+          }
+        },
+        "summary": "Post Add"
+      }
+    },
+    "/api/savings/entries": {
+      "get": {
+        "description": "The history, newest first, in pages.",
+        "operationId": "get_entries_api_savings_entries_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Entries"
+      }
+    },
+    "/api/savings/take-out": {
+      "post": {
+        "operationId": "post_take_out_api_savings_take_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Out of range, or more than is available"
+          }
+        },
+        "summary": "Post Take Out"
       }
     },
     "/api/screens/run": {
@@ -2348,6 +3502,53 @@
           }
         },
         "summary": "Strategies"
+      }
+    },
+    "/api/trading/settings": {
+      "get": {
+        "operationId": "get_settings_api_trading_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Settings"
+      },
+      "put": {
+        "operationId": "put_settings_api_trading_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "A time outside 3:00 pm to 3:25 pm"
+          }
+        },
+        "summary": "Put Settings"
       }
     },
     "/api/watchlists": {

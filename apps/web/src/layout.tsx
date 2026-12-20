@@ -1,9 +1,12 @@
+import { api } from "@algo-trader/api-client";
+import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 
 import { MarketHeader } from "./components/MarketHeader";
 import { MoreMenu } from "./components/MoreMenu";
 import { WatchlistPanel } from "./components/WatchlistPanel";
 import { Notice } from "./components/ui";
+import { paise } from "./format";
 import { staleText, useSession } from "./market";
 import { useIsWide } from "./useIsWide";
 
@@ -25,6 +28,32 @@ function StrategiesLink({ className }: { className: string }) {
       className={className}
     >
       Strategies
+    </Link>
+  );
+}
+
+/** On a computer "/" is the Portfolio, so it is the current tab there too. */
+function PortfolioLink({ className, wide }: { className: string; wide: boolean }) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const current = wide && path === "/";
+  return (
+    <Link
+      to="/portfolio"
+      inactiveProps={current ? { "aria-current": "page" } : {}}
+      className={className}
+    >
+      Portfolio
+    </Link>
+  );
+}
+
+/** Savings available, always in view on a computer. */
+function SavingsBalance() {
+  const savings = useQuery({ queryKey: ["savings"], queryFn: api.getSavings });
+  if (!savings.data) return null;
+  return (
+    <Link to="/savings" className="min-h-11 content-center text-sm text-mist hover:text-paper">
+      Savings <span className="tabular-nums text-paper">{paise(savings.data.available_paise)}</span>
     </Link>
   );
 }
@@ -58,9 +87,17 @@ export function Layout() {
             Practice money
           </span>
           <MarketHeader />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-3">
+            {wide ? <SavingsBalance /> : null}
             {wide ? (
               <nav aria-label="Main" className="flex items-center gap-1">
+                <PortfolioLink className={TOP_LINK} wide />
+                <Link to="/orders" className={TOP_LINK}>
+                  Orders
+                </Link>
+                <Link to="/savings" className={TOP_LINK}>
+                  Savings
+                </Link>
                 <StrategiesLink className={TOP_LINK} />
                 <MoreMenu />
               </nav>
@@ -103,10 +140,23 @@ export function Layout() {
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
         >
-          <ul className="grid grid-cols-2">
+          <ul className="grid grid-cols-5">
             <li>
               <Link to="/" activeOptions={{ exact: true }} className={TAB}>
                 Watchlist
+              </Link>
+            </li>
+            <li>
+              <PortfolioLink className={TAB} wide={false} />
+            </li>
+            <li>
+              <Link to="/orders" className={TAB}>
+                Orders
+              </Link>
+            </li>
+            <li>
+              <Link to="/savings" className={TAB}>
+                Savings
               </Link>
             </li>
             <li>

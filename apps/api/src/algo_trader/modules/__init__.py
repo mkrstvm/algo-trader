@@ -1,1 +1,1 @@
-"""Feature modules: market, screener, daytrader."""
+"""Feature modules: market, screener, watchlist, trading, daytrader."""

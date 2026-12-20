@@ -31,10 +31,16 @@ async def current_revision(pg_url: str) -> str | None:
 def test_upgrade_and_downgrade_roundtrip(pg_url: str) -> None:
     up = alembic(pg_url, "upgrade", "head")
     assert up.returncode == 0, up.stderr
-    assert asyncio.run(current_revision(pg_url)) == "0008_watchlists"
+    assert asyncio.run(current_revision(pg_url)) == "0009_practice_broker"
 
     down = alembic(pg_url, "downgrade", "base")
     assert down.returncode == 0, down.stderr
 
     again = alembic(pg_url, "upgrade", "head")
     assert again.returncode == 0, again.stderr
+
+
+def test_models_match_the_migrations(migrated_url: str) -> None:
+    """Autogenerate finds nothing to do: every model is what the migrations built."""
+    result = alembic(migrated_url, "check")
+    assert result.returncode == 0, result.stdout + result.stderr

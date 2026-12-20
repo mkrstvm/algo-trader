@@ -76,6 +76,11 @@ export const staleSession: SessionOut = {
   last_update_at: "2026-12-18T06:12:30Z", // 11:42 am
 };
 
+export const relianceHit = {
+  symbol: "RELIANCE",
+  name: "Reliance Industries Ltd.",
+  industry: "Oil Gas & Consumable Fuels",
+};
 export const abbHit = { symbol: "ABB", name: "ABB India Ltd.", industry: "Capital Goods" };
 
 export const abbQuote: QuoteOut = {

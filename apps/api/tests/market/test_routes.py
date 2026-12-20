@@ -75,7 +75,7 @@ async def test_plugins_lists_yahoo(client: AsyncClient) -> None:
             {"id": "pullback_uptrend", "name": "Pullback in an uptrend"},
             {"id": "quality_discount", "name": "Quality at a discount"},
         ],
-        "brokers": [],
+        "brokers": [{"id": "paper", "name": "Practice broker"}],
     }
 
 

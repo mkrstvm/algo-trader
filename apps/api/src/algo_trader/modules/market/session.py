@@ -35,6 +35,11 @@ def _next_open(t: datetime) -> str:
     return "tomorrow" if day == tomorrow else day.strftime("%A")
 
 
+def opens_text(now: datetime) -> str:
+    """When the market next opens, in words: "9:15 am Monday" (or "today", "tomorrow")."""
+    return f"9:15 am {_next_open(now.astimezone(IST))}"
+
+
 def _on(day: date, at: time) -> datetime:
     return datetime.combine(day, at, IST)
 

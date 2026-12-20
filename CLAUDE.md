@@ -25,8 +25,8 @@ The sister project AssetNest (`/Volumes/work/assetnest`) uses the same stack and
 ```
 apps/api/           FastAPI API + APScheduler jobs (Python, uv)
   src/algo_trader/core/        settings, db, scheduler, plugin registry, shared types
-  src/algo_trader/plugins/     data/, strategies/, brokers/ (one file per plugin)
-  src/algo_trader/modules/     market, screener, watchlist, daytrader
+  src/algo_trader/plugins/     data/, strategies/, brokers/ (one file per plugin; brokers/paper.py is the practice broker)
+  src/algo_trader/modules/     market, screener, watchlist, daytrader, trading
   migrations/                  Alembic
   vendor/india_day_trader/     the India Day Trader skill pack, pinned (see its VERSION); not linted
   tests/
@@ -77,6 +77,22 @@ curl -s localhost:8100/api/watchlists
 curl -s -X POST localhost:8100/api/watchlists/1/items -H 'content-type: application/json' \
   -d '{"symbol": "ABB"}'
 
+# Savings, practice orders and portfolio (M7). Money is integer paise (`*_paise`): 50000000 is ₹5,00,000
+curl -s -X POST localhost:8100/api/savings/add -H 'content-type: application/json' \
+  -d '{"amount_paise": 50000000}'
+curl -s localhost:8100/api/savings                   # balance, blocked for waiting buys, available
+curl -s localhost:8100/api/savings/entries           # the history, newest first (before_id for older)
+curl -s -X POST localhost:8100/api/orders/preview -H 'content-type: application/json' \
+  -d '{"tradingsymbol": "RELIANCE", "transaction_type": "BUY", "product": "CNC", "order_type": "LIMIT", "quantity": 10, "price_paise": 128000}'
+curl -s -X POST localhost:8100/api/orders -H 'content-type: application/json' \
+  -d '{"tradingsymbol": "RELIANCE", "transaction_type": "BUY", "product": "CNC", "order_type": "MARKET", "quantity": 10}'
+curl -s localhost:8100/api/orders                    # newest first; POST /api/orders/{id}/cancel
+curl -s localhost:8100/api/portfolio                 # summary, holdings (Delivery), intraday
+curl -s 'localhost:8100/api/portfolio/days?limit=30' # P&L and total value by trading day
+curl -s localhost:8100/api/portfolio/stocks/RELIANCE # your shares of one stock, P&L by day
+curl -s -X PUT localhost:8100/api/trading/settings -H 'content-type: application/json' \
+  -d '{"squareoff_at": "15:20"}'                     # intraday square-off, 15:00 to 15:25
+
 # Day trader (M5): the 11 India Day Trader skills, paper only (runs in the background)
 curl -s localhost:8100/api/daytrader/skills          # skills, menus, input schemas, last run
 curl -s -X POST localhost:8100/api/daytrader/runs -H 'content-type: application/json' \
@@ -111,7 +127,7 @@ pre-commit run --all-files
 - **Every pick has a reason**, in numbers and in words. A pick without `reasons` is a bug.
 - **No look-ahead.** Every calculation for date _D_ uses only bars with `date <= D`. Each strategy has a test that hides every bar after `as_of` and gets the same result.
 - If fewer than 5 stocks pass a screen, show fewer and say so. Never pad the list.
-- Prices are floats (`double precision`) for analysis in Phase 0. From Phase 1, when orders and P&L arrive, money is `Decimal` / paise, never floats.
+- Market prices are floats (`double precision`) for analysis. Practice money (M7: Savings, orders, holdings, P&L, charges) is **integer paise** (`BIGINT`, JSON `*_paise`), never floats. A price becomes paise only through `to_paise()`, and `Decimal` appears only in `charges.py` and the broker protocol's rupee fields.
 - Use adjusted close for returns and CAGR, and raw close for displayed prices and day-by-day changes.
 - Practice trades may be intraday. Real orders (Phase 2) for an NRI account are delivery (CNC) only.
 - Symbols: the app and its API use NSE symbols (`RELIANCE`, `M&M`); the daily cache and the universe CSVs keep Yahoo's (`RELIANCE.NS`). Convert with `universe.nse()` and `universe.yahoo()`.

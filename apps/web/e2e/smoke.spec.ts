@@ -126,3 +126,49 @@ test("Strategies: add a pick to the watchlist", async ({ page }) => {
     .tap();
   await expect(page.getByRole("link", { name: /ALPHA/ })).toBeVisible();
 });
+
+test("Savings → add ₹1,00,000 → buy 10 RELIANCE → Portfolio and Orders", async ({ page }) => {
+  await page.goto("/savings");
+  await expect(page.getByRole("heading", { name: "Savings", level: 1 })).toBeVisible();
+  await checkLayout(page);
+  await page.getByRole("button", { name: "Add ₹1,00,000" }).tap();
+  const balance = page.getByText("Balance", { exact: true }).locator("..");
+  await expect(balance).toContainText("₹1,00,000.00");
+  await expect(page.getByRole("table", { name: "History" })).toContainText("Added");
+  await checkLayout(page);
+
+  await page.goto("/");
+  await page.getByRole("searchbox", { name: "Search stocks to add" }).fill("rel");
+  await page
+    .getByRole("list", { name: "Search results" })
+    .getByRole("link", { name: /RELIANCE/ })
+    .tap();
+  await expect(page.getByRole("heading", { name: "RELIANCE", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Buy", exact: true }).tap();
+  const ticket = page.getByRole("form", { name: "Buy RELIANCE" });
+  await ticket.getByLabel("Shares").fill("10");
+  await expect(ticket.getByText(/^Cost ≈ ₹12,845\.00/)).toBeVisible();
+  await checkLayout(page);
+  await ticket.getByRole("button", { name: "Buy 10 shares" }).tap();
+  await expect(ticket.getByRole("status")).toContainText("Done: bought 10 RELIANCE at ₹1,284.50.");
+
+  const tabs = page.getByRole("navigation", { name: "Main" });
+  await tabs.getByRole("link", { name: "Portfolio" }).tap();
+  const holdings = page.getByRole("table", { name: "Holdings" });
+  await expect(holdings).toContainText("RELIANCE");
+  await expect(holdings.getByRole("row").nth(1)).toContainText("10");
+  await checkLayout(page);
+
+  await tabs.getByRole("link", { name: "Orders" }).tap();
+  const done = page.getByRole("list", { name: "Done and cancelled orders" });
+  await expect(done).toContainText("Buy 10 RELIANCE");
+  await expect(done).toContainText("Done");
+  await checkLayout(page);
+
+  await page.goto("/portfolio/days");
+  await expect(page.getByRole("table", { name: "Day by day" })).toBeVisible();
+  await checkLayout(page);
+  await page.goto("/trading-settings");
+  await expect(page.getByLabel("Square-off time")).toHaveValue("15:20");
+  await checkLayout(page);
+});

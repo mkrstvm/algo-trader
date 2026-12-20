@@ -15,7 +15,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-from sqlalchemy import delete, func, select
+from sqlalchemy import Date, and_, cast, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -36,6 +36,8 @@ KEEP_DAYS = 7
 VIEWED_FOR = timedelta(minutes=10)
 # An on-demand fetch asks Yahoo for a stock at most this often, however often pages poll.
 ON_DEMAND_EVERY = timedelta(minutes=5)
+# A price older than this can't fill an order (except the intraday square-off).
+FRESH_FOR = timedelta(minutes=3)
 BAR_FIELDS = ("open", "high", "low", "close", "volume")
 QUOTE_FIELDS = ("source", "price", "open", "high", "low", "volume", "bar_at", "fetched_at")
 
@@ -73,6 +75,7 @@ class QuoteView:
     as_of: datetime | None
     close_date: date | None
     kind: Literal["minute", "close", "none"]
+    fetched_at: datetime | None = None  # when the 1-minute quote was fetched ("minute" only)
 
     @property
     def change(self) -> float | None:
@@ -227,7 +230,17 @@ async def load_quotes(
         if q is not None and day is not None and (not closes or closes[0][0] < day):
             prev = next((c for d, c, *_ in closes if d < day), None)
             out[s] = QuoteView(
-                s, q.price, prev, q.open, q.high, q.low, q.volume, q.bar_at, None, "minute"
+                s,
+                q.price,
+                prev,
+                q.open,
+                q.high,
+                q.low,
+                q.volume,
+                q.bar_at,
+                None,
+                "minute",
+                q.fetched_at,
             )
         elif closes:
             (d, close, open_, high, low, volume), *rest = closes
@@ -236,6 +249,15 @@ async def load_quotes(
         else:
             out[s] = QuoteView(s, None, None, None, None, None, None, None, None, "none")
     return out
+
+
+def is_fresh(q: QuoteView, now: datetime) -> bool:
+    """A price orders can fill at: a 1-minute bar from today's session, fetched under
+    FRESH_FOR ago (Mock Trading Design §7.6)."""
+    if q.kind != "minute" or q.as_of is None or q.fetched_at is None:
+        return False
+    today = now.astimezone(IST).date()
+    return q.as_of.astimezone(IST).date() == today and now - q.fetched_at < FRESH_FOR
 
 
 async def session_closes(
@@ -265,6 +287,81 @@ async def session_closes(
     return [(at, close) for at, close in res.all()]
 
 
+@dataclass(frozen=True)
+class MinuteBar:
+    at: datetime  # the bar's start
+    open: float
+    high: float
+    low: float
+    close: float
+
+
+async def minute_bars_after(
+    session: AsyncSession, source_id: str, after: dict[str, datetime]
+) -> dict[str, list[MinuteBar]]:
+    """Each stock's 1-minute bars strictly later than its time in `after`, oldest first."""
+    out: dict[str, list[MinuteBar]] = {s: [] for s in after}
+    if not after:
+        return out
+    res = await session.execute(
+        select(
+            IntradayBar.symbol,
+            IntradayBar.at,
+            IntradayBar.open,
+            IntradayBar.high,
+            IntradayBar.low,
+            IntradayBar.close,
+        )
+        .where(
+            IntradayBar.source == source_id,
+            or_(*[and_(IntradayBar.symbol == s, IntradayBar.at > t) for s, t in after.items()]),
+        )
+        .order_by(IntradayBar.symbol, IntradayBar.at)
+    )
+    for symbol, at, open_, high, low, close in res.all():
+        out[symbol].append(MinuteBar(at, open_, high, low, close))
+    return out
+
+
+async def trading_days(session: AsyncSession, source_id: str) -> list[date]:
+    """The days (India) with a Nifty 50 1-minute bar: the days the market traded, oldest first."""
+    day = cast(func.timezone("Asia/Kolkata", IntradayBar.at), Date)
+    res = await session.scalars(
+        select(day)
+        .where(IntradayBar.source == source_id, IntradayBar.symbol == universe.BENCHMARK)
+        .distinct()
+        .order_by(day)
+    )
+    return list(res.all())
+
+
+async def traded_on(session: AsyncSession, source_id: str, day: date) -> bool:
+    return day in await trading_days(session, source_id)
+
+
+async def last_fetched(session: AsyncSession, symbol: str) -> datetime | None:
+    """When a stock's 1-minute quote was last fetched."""
+    return await session.scalar(select(Quote.fetched_at).where(Quote.symbol == symbol))
+
+
+async def last_close_on(
+    session: AsyncSession, source_id: str, symbol: str, day: date
+) -> float | None:
+    """The close of a stock's last 1-minute bar on a day (India), if it has one."""
+    start = datetime.combine(day, time(0), IST)
+    return await session.scalar(
+        select(IntradayBar.close)
+        .where(
+            IntradayBar.source == source_id,
+            IntradayBar.symbol == symbol,
+            IntradayBar.at >= start,
+            IntradayBar.at < start + timedelta(days=1),
+        )
+        .order_by(IntradayBar.at.desc())
+        .limit(1)
+    )
+
+
 class NoPrices(Exception):
     """The source answered with no bars at all: yfinance hides a refusal (HTTP 429) this way."""
 
@@ -283,7 +380,9 @@ class PricesJob:
         symbols: Callable[[], Awaitable[list[str]]],
         *,
         clock: Callable[[], datetime] = utcnow,
+        after_store: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
+        self.after_store = after_store  # waiting orders are checked after each store
         self.sessionmaker = sessionmaker
         self.source = source
         self.symbols = symbols
@@ -382,6 +481,11 @@ class PricesJob:
             if self._pruned_on != today:
                 await prune(session, now - timedelta(days=KEEP_DAYS))
                 self._pruned_on = today
+        if stored and self.after_store is not None:
+            try:
+                await self.after_store()
+            except Exception:
+                log.warning("prices: checking waiting orders failed", exc_info=True)
         return [s for s in symbols if s in stored]
 
     def fetch_soon(self, symbols: list[str]) -> None:

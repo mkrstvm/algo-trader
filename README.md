@@ -2,6 +2,8 @@
 
 A personal practice broker and strategy playground for NSE stocks. Keep watchlists with delayed real prices, see each day's price and change, and shortlist stocks with strategies that show the reasoning behind every pick, with no money at risk.
 
+From M7 it is also a practice broker: add practice money in **Savings**, then **Buy** and **Sell** from a stock's page (Delivery or Intraday; market, limit and stop-loss orders), with Zerodha-style charges. Waiting orders fill on the delayed 1-minute prices, intraday shares are sold at the square-off time (3:20 pm by default, set under More → Trading settings), and **Portfolio** shows your P&L, today and day by day. Everything uses practice money.
+
 > ⚠ This is an experiment, not investment advice.
 
 Design: [docs/specs/phase0_design.md](docs/specs/phase0_design.md). Guidance for contributors: [CLAUDE.md](CLAUDE.md).

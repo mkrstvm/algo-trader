@@ -197,7 +197,11 @@ class MarketRefresher:
             await asyncio.gather(*self._history_tasks)
 
 
-def make_scheduler(refresher: MarketRefresher, prices: PricesJob | None = None) -> AsyncIOScheduler:
+def make_scheduler(
+    refresher: MarketRefresher,
+    prices: PricesJob | None = None,
+    broker_tick: Callable[[], Awaitable[None]] | None = None,
+) -> AsyncIOScheduler:
     scheduler = AsyncIOScheduler(timezone=IST)
     scheduler.add_job(
         refresher.scheduled,
@@ -212,6 +216,16 @@ def make_scheduler(refresher: MarketRefresher, prices: PricesJob | None = None) 
             prices.tick,
             CronTrigger(minute="*", timezone=IST),
             id="prices",
+            coalesce=True,
+            max_instances=1,
+            misfire_grace_time=30,
+        )
+    if broker_tick is not None:
+        # Every minute: waiting orders, the intraday square-off and the close (all safe to repeat).
+        scheduler.add_job(
+            broker_tick,
+            CronTrigger(minute="*", timezone=IST),
+            id="broker",
             coalesce=True,
             max_instances=1,
             misfire_grace_time=30,

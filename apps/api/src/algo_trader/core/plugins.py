@@ -7,7 +7,7 @@ Adding a plugin means writing one file under `algo_trader.plugins` and adding on
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from typing import ClassVar, Literal, Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 import pandas as pd
 from pydantic import BaseModel
@@ -93,17 +93,3 @@ class Strategy(Protocol):
     def rank(self, bars: pd.DataFrame, as_of: date, p: BaseModel) -> list[Pick]:
         """Ranked picks for `as_of`. Must use only bars with date <= as_of."""
         ...
-
-
-class Broker(Protocol):
-    """Kite-shaped broker. Defined now; implemented in Phase 1 (paper) and Phase 2 (Kite)."""
-
-    id: str
-    name: str
-    is_real_money: ClassVar[bool]
-
-    def place_order(self, **order: object) -> object: ...
-    def orders(self) -> object: ...
-    def positions(self) -> object: ...
-    def holdings(self) -> object: ...
-    def margins(self) -> object: ...

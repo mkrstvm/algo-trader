@@ -37,8 +37,9 @@ def test_strategies_are_registered() -> None:
     assert registry.strategy("quality_discount").horizon == "long"
 
 
-def test_no_brokers_yet() -> None:
-    assert registry.brokers() == {}
+def test_registry_lists_the_paper_broker() -> None:
+    assert list(registry.brokers()) == ["paper"]
+    assert registry.brokers()["paper"].is_real_money is False
 
 
 def test_rule_templates_fill_with_defaults() -> None:

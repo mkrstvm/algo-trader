@@ -24,6 +24,10 @@ TABLES = [
     "intraday_bars",
     "watchlist_items",
     "watchlists",
+    "savings_entries",
+    "holdings",
+    "orders",
+    "trading_settings",
 ]
 
 # Keep in step with infra/docker-compose.yml.

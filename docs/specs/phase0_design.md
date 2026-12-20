@@ -238,7 +238,7 @@ Formats follow AssetNest's content guidelines: `₹1,25,000`, `12 Dec 2026`, 12-
 | M4 | Web UI: Today, pick detail, Strategies, Backtests, Plugins; installable | Usable on an iPhone-sized screen; Playwright smoke test |
 | M5 | Day trader: the India Day Trader skills, paper only | Each skill runs from the app and shows its report |
 | M6 | Watchlists and delayed prices: Nifty 500 search, stock page, day by day, broker layout; backtests removed | Watched stocks update every minute in market hours; phone and computer e2e |
-| M7 | Practice broker: Savings account, orders (market, limit, stop-loss; CNC and MIS), portfolio and P&L | Buy and sell with practice money; charges and P&L match the design's worked examples |
+| M7 (built 20 Dec 2026) | Practice broker: Savings account, orders (market, limit, stop-loss; CNC and MIS), portfolio and P&L | Buy and sell with practice money; charges and P&L match the design's worked examples |
 
 **Later:**
 - **Phase 1:** M6 and M7 (see the [Mock Trading Design](mock_trading_design.md)). Sign-in is still

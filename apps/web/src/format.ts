@@ -113,3 +113,47 @@ export function changeWords(x: Num): string {
   if (x === 0) return "no change";
   return `${x > 0 ? "up" : "down"} ${pct(Math.abs(x)).replace("+", "")}`;
 }
+
+/** Paise as rupees with paise, always: 1284500 → ₹12,845.00. */
+export function paise(p: Num): string {
+  return p == null || !Number.isFinite(p) ? DASH : price(p / 100);
+}
+
+/** A signed amount in paise: +₹152.00, −₹109.00. */
+export function signedPaise(p: Num): string {
+  return p == null || !Number.isFinite(p) ? DASH : signedInr(p / 100);
+}
+
+/**
+ * What someone typed as rupees ("1,280.5", "₹500") in paise, or null when it isn't an amount:
+ * negatives, three decimals and non-numbers are refused.
+ */
+export function rupeesToPaise(text: string): number | null {
+  const t = text.replaceAll(",", "").replace("₹", "").trim();
+  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(t);
+  if (!m) return null;
+  const whole = Number(m[1]);
+  const frac = Number((m[2] ?? "").padEnd(2, "0"));
+  const total = whole * 100 + frac;
+  return Number.isSafeInteger(total) ? total : null;
+}
+
+/** A clock time as typed by the API: "15:20" → "3:20 pm". */
+export function clockText(hhmm: string): string {
+  const [h = 0, m = 0] = hhmm.split(":").map(Number);
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return `${hour}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+const pct2 = new Intl.NumberFormat("en-IN", {
+  style: "percent",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: "exceptZero",
+});
+
+/** A fraction as a signed percentage with two decimals: 0.0276 → +2.76%. */
+export function pct2f(x: Num): string {
+  if (x == null || !Number.isFinite(x)) return DASH;
+  return pct2.format(x).replace("-", MINUS);
+}

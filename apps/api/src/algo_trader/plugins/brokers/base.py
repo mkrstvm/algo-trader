@@ -1,5 +1,5 @@
-"""Brokers. The Broker Protocol lives in algo_trader.core.plugins.
+"""Brokers. The Broker Protocol lives in algo_trader.core.broker.
 
-Phase 0 has no broker. Phase 1 adds a paper broker (Zerodha-like charges); Phase 2 adds Kite,
-behind an explicit, separate real-money switch.
+Phase 1 has the practice broker (paper.py, Zerodha-like charges). Phase 2 adds Kite, behind an
+explicit, separate real-money switch.
 """
