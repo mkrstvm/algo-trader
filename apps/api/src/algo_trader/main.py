@@ -27,6 +27,7 @@ from algo_trader.modules.market.routes import router as market_router
 from algo_trader.modules.market.stocks import router as stocks_router
 from algo_trader.modules.screener.routes import router as screener_router
 from algo_trader.modules.screener.service import run_default_screens
+from algo_trader.modules.trading.engine import BrokerJob, check_waiting, trading_symbols
 from algo_trader.modules.trading.routes import router as trading_router
 from algo_trader.modules.watchlist.routes import router as watchlist_router
 from algo_trader.modules.watchlist.service import watched_symbols
@@ -63,18 +64,31 @@ def create_app(
             async with sessions() as session:
                 return await watched_symbols(session)
 
-        async def watched_outside_nifty50() -> list[str]:
+        async def price_symbols() -> list[str]:
+            """Held stocks, then stocks in waiting orders, then watched ones."""
+            async with sessions() as session:
+                held = await trading_symbols(session)
+            return list(dict.fromkeys([*held, *await watched()]))
+
+        async def outside_nifty50() -> list[str]:
             nifty50 = set(universe.nifty50())
-            return [y for y in map(universe.yahoo, await watched()) if y not in nifty50]
+            return [y for y in map(universe.yahoo, await price_symbols()) if y not in nifty50]
+
+        async def check_orders() -> None:
+            async with sessions() as session:
+                await check_waiting(session, source.id, now())
 
         app.state.refresher = MarketRefresher(
             sessions,
             source,
             clock=now,
             after_refresh=run_default_screens,
-            extra_symbols=watched_outside_nifty50,
+            extra_symbols=outside_nifty50,
         )
-        app.state.prices = PricesJob(sessions, intraday, watched, clock=now)
+        app.state.prices = PricesJob(
+            sessions, intraday, price_symbols, clock=now, after_store=check_orders
+        )
+        app.state.broker = BrokerJob(sessions, source.id, source.id, clock=now)
         app.state.daytrader = DayTraderRunner(
             app.state.sessionmaker,
             settings.daytrader_dir.resolve(),
@@ -85,7 +99,7 @@ def create_app(
         except (OSError, SQLAlchemyError):
             log.warning("startup: could not check for interrupted day-trader runs")
         scheduler = (
-            make_scheduler(app.state.refresher, app.state.prices)
+            make_scheduler(app.state.refresher, app.state.prices, app.state.broker.tick)
             if settings.scheduler_enabled
             else None
         )

@@ -13,13 +13,19 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
 from algo_trader.modules.market.models import DailyBar, IntradayBar, Quote
 from algo_trader.modules.market.quotes import (
+    MinuteBar,
     NoPrices,
     PricesJob,
     is_fresh,
+    last_close_on,
+    last_fetched,
     load_quotes,
+    minute_bars_after,
     session_closes,
     should_run,
     store_bars,
+    traded_on,
+    trading_days,
 )
 from tests.market.conftest import small_fake
 from tests.market.fakes import BlockingIntraday, Clock, FakeIntraday, minute_bars
@@ -356,3 +362,67 @@ async def test_is_fresh(db: AsyncSession) -> None:
     assert not is_fresh(q, ist(21, 9, 16))  # Monday: Friday's bar
     await add_daily(db, "INFY.NS", {date(2026, 12, 17): 1500})
     assert not is_fresh((await load_quotes(db, "fake", ["INFY"]))["INFY"], ist(18, 11, 0))
+
+
+async def test_minute_bars_after_are_later_and_oldest_first(db: AsyncSession) -> None:
+    both = pd.concat(
+        [
+            minute_bars("RELIANCE", ist(18, 10, 0), [1280, 1281, 1282, 1283]),
+            minute_bars("TCS", ist(18, 10, 0), [3400, 3401]),
+        ]
+    )
+    await store_bars(db, "fake", both, ist(18, 10, 5))
+    after = {"RELIANCE": ist(18, 10, 1), "TCS": ist(18, 9, 0), "INFY": ist(18, 9, 0)}
+    bars = await minute_bars_after(db, "fake", after)
+    assert [b.at for b in bars["RELIANCE"]] == [ist(18, 10, 2), ist(18, 10, 3)]
+    assert bars["RELIANCE"][0] == MinuteBar(ist(18, 10, 2), 1281.0, 1283.0, 1280.0, 1282.0)
+    assert [b.close for b in bars["TCS"]] == [3400, 3401]
+    assert bars["INFY"] == []
+    assert await minute_bars_after(db, "fake", {}) == {}
+
+
+async def test_trading_days_come_from_the_nifty50(db: AsyncSession) -> None:
+    """A trading day is one with a Nifty 50 bar; a stock's bars alone don't make one."""
+    bars = pd.concat(
+        [
+            minute_bars("^NSEI", ist(17, 15, 29), [26000]),
+            minute_bars("^NSEI", ist(18, 9, 15), [26100, 26150]),
+            minute_bars("RELIANCE", ist(21, 9, 15), [1290]),
+        ]
+    )
+    await store_bars(db, "fake", bars, ist(21, 9, 16))
+    assert await trading_days(db, "fake") == [date(2026, 12, 17), date(2026, 12, 18)]
+    assert await traded_on(db, "fake", date(2026, 12, 18))
+    assert not await traded_on(db, "fake", date(2026, 12, 21))
+    assert await last_fetched(db, "^NSEI") == ist(21, 9, 16)
+    assert await last_fetched(db, "INFY") is None
+    assert await last_close_on(db, "fake", "^NSEI", date(2026, 12, 18)) == 26150
+    assert await last_close_on(db, "fake", "^NSEI", date(2026, 12, 21)) is None
+
+
+async def test_prices_job_calls_after_store(
+    db: AsyncSession, caplog: pytest.LogCaptureFixture
+) -> None:
+    """After any fetch that stored bars (waiting orders are checked then); never raises."""
+    calls: list[str] = []
+
+    async def after() -> None:
+        calls.append("checked")
+
+    fake = FakeIntraday(minute_bars("TCS.NS", ist(18, 9, 15), [3500]))
+    clock = Clock(ist(18, 10, 0))
+    job = PricesJob(
+        async_sessionmaker(db.bind), fake, provider("TCS"), clock=clock, after_store=after
+    )
+    assert await job.run() == ["TCS"]
+    assert calls == ["checked"]
+    assert await job.run(["INFY"]) == []  # on demand, and nothing came back
+    assert calls == ["checked"]
+
+    async def broken() -> None:
+        raise RuntimeError("the engine broke")
+
+    job.after_store = broken
+    assert await job.run() == ["TCS"]
+    assert job.last_error is None
+    assert "the engine broke" in caplog.text
