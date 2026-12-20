@@ -15,6 +15,7 @@ from algo_trader.modules.market.models import DailyBar, IntradayBar, Quote
 from algo_trader.modules.market.quotes import (
     NoPrices,
     PricesJob,
+    is_fresh,
     load_quotes,
     session_closes,
     should_run,
@@ -343,3 +344,15 @@ def test_scheduler_has_prices_job(db: AsyncSession) -> None:
     assert (fields["day_of_week"], fields["hour"], fields["minute"]) == ("*", "*", "*")
     assert str(job.trigger.timezone) == "Asia/Kolkata"
     assert job.max_instances == 1
+
+
+async def test_is_fresh(db: AsyncSession) -> None:
+    """A fresh price: a 1-minute bar from today's session, fetched under 3 minutes ago."""
+    await store_bars(db, "fake", minute_bars("TCS", ist(18, 10, 58), [3400]), ist(18, 10, 59))
+    q = (await load_quotes(db, "fake", ["TCS"]))["TCS"]
+    assert q.fetched_at == ist(18, 10, 59)
+    assert is_fresh(q, ist(18, 11, 1))
+    assert not is_fresh(q, ist(18, 11, 2))  # fetched 3 minutes ago
+    assert not is_fresh(q, ist(21, 9, 16))  # Monday: Friday's bar
+    await add_daily(db, "INFY.NS", {date(2026, 12, 17): 1500})
+    assert not is_fresh((await load_quotes(db, "fake", ["INFY"]))["INFY"], ist(18, 11, 0))

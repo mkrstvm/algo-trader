@@ -36,6 +36,8 @@ KEEP_DAYS = 7
 VIEWED_FOR = timedelta(minutes=10)
 # An on-demand fetch asks Yahoo for a stock at most this often, however often pages poll.
 ON_DEMAND_EVERY = timedelta(minutes=5)
+# A price older than this can't fill an order (except the intraday square-off).
+FRESH_FOR = timedelta(minutes=3)
 BAR_FIELDS = ("open", "high", "low", "close", "volume")
 QUOTE_FIELDS = ("source", "price", "open", "high", "low", "volume", "bar_at", "fetched_at")
 
@@ -73,6 +75,7 @@ class QuoteView:
     as_of: datetime | None
     close_date: date | None
     kind: Literal["minute", "close", "none"]
+    fetched_at: datetime | None = None  # when the 1-minute quote was fetched ("minute" only)
 
     @property
     def change(self) -> float | None:
@@ -227,7 +230,17 @@ async def load_quotes(
         if q is not None and day is not None and (not closes or closes[0][0] < day):
             prev = next((c for d, c, *_ in closes if d < day), None)
             out[s] = QuoteView(
-                s, q.price, prev, q.open, q.high, q.low, q.volume, q.bar_at, None, "minute"
+                s,
+                q.price,
+                prev,
+                q.open,
+                q.high,
+                q.low,
+                q.volume,
+                q.bar_at,
+                None,
+                "minute",
+                q.fetched_at,
             )
         elif closes:
             (d, close, open_, high, low, volume), *rest = closes
@@ -236,6 +249,15 @@ async def load_quotes(
         else:
             out[s] = QuoteView(s, None, None, None, None, None, None, None, None, "none")
     return out
+
+
+def is_fresh(q: QuoteView, now: datetime) -> bool:
+    """A price orders can fill at: a 1-minute bar from today's session, fetched under
+    FRESH_FOR ago (Mock Trading Design §7.6)."""
+    if q.kind != "minute" or q.as_of is None or q.fetched_at is None:
+        return False
+    today = now.astimezone(IST).date()
+    return q.as_of.astimezone(IST).date() == today and now - q.fetched_at < FRESH_FOR
 
 
 async def session_closes(
