@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -10,19 +10,8 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from algo_trader.modules.market import universe
-from algo_trader.modules.market.jobs import MarketRefresher
-from algo_trader.modules.market.quotes import PricesJob, is_fresh, load_quotes
-from algo_trader.modules.market.session import session_at
-from algo_trader.modules.trading.money import to_paise
-from algo_trader.modules.trading.orders import (
-    Market,
-    OrderIn,
-    OrderView,
-    cancel,
-    list_orders,
-    place,
-    preview,
-)
+from algo_trader.modules.trading.orders import OrderIn, OrderView, list_orders
+from algo_trader.modules.trading.portfolio import Row, day_pnl, portfolio, stock_position
 from algo_trader.modules.trading.savings import (
     Balance,
     Entry,
@@ -32,7 +21,8 @@ from algo_trader.modules.trading.savings import (
     entries,
     take_out,
 )
-from algo_trader.modules.trading.settings import squareoff_at
+from algo_trader.modules.trading.settings import set_squareoff, squareoff_at
+from algo_trader.plugins.brokers.paper import PaperBroker
 
 router = APIRouter(prefix="/api")
 
@@ -223,39 +213,15 @@ def _order_out(o: OrderView) -> OrderOut:
     )
 
 
-async def _market(request: Request, session: AsyncSession, symbol: str) -> Market:
-    """The stock's price as the broker sees it. A stock with no 1-minute price is fetched in
-    the background; one outside the Nifty 50 with no history starts loading it (§7.2)."""
-    symbol = universe.normalise(symbol)
-    if universe.stock(symbol) is None:
-        return Market(None, None, fresh=False, open=False)
-    job: PricesJob = request.app.state.prices
-    refresher: MarketRefresher = request.app.state.refresher
-    now = _now(request)
-    views = await load_quotes(session, refresher.source.id, [symbol, universe.BENCHMARK])
-    q, nifty = views[symbol], views[universe.BENCHMARK]
-    if q.kind != "minute":
-        job.fetch_soon([symbol])
-    if q.prev_close is None and universe.yahoo(symbol) not in universe.nifty50():
-        refresher.load_history([universe.yahoo(symbol)])
-    s = session_at(
-        now, last_success_at=job.last_success_at, nifty_bar_at=nifty.as_of, since=job.started_at
-    )
-    return Market(
-        price_paise=to_paise(q.price) if q.price is not None else None,
-        bar_at=q.as_of if q.kind == "minute" else None,
-        fresh=is_fresh(q, now),
-        open=s.status == "open",
-    )
+def _broker(request: Request) -> PaperBroker:
+    broker: PaperBroker = request.app.state.broker
+    return broker
 
 
 @router.post("/orders/preview", response_model=PreviewOut)
 async def post_preview(request: Request, body: OrderBody) -> PreviewOut:
     """Cost, charges, money available and when it would fill, with any problems in words."""
-    async with _sessions(request)() as session:
-        market = await _market(request, session, body.tradingsymbol)
-        cutoff = await squareoff_at(session)
-        p = await preview(session, _order_in(body), market, _now(request), cutoff)
+    p = await _broker(request).preview_order(_order_in(body))
     return PreviewOut(
         price_paise=p.price_paise,
         value_paise=p.value_paise,
@@ -276,10 +242,7 @@ async def post_preview(request: Request, body: OrderBody) -> PreviewOut:
 )
 async def post_order(request: Request, body: OrderBody) -> OrderOut:
     with _as_http():
-        async with _sessions(request)() as session:
-            market = await _market(request, session, body.tradingsymbol)
-            cutoff = await squareoff_at(session)
-            placed = await place(session, _order_in(body), market, _now(request), cutoff)
+        placed = await _broker(request).place_view(_order_in(body))
     return _order_out(placed)
 
 
@@ -297,5 +260,137 @@ async def get_orders(request: Request, limit: int = Query(100, ge=1, le=500)) ->
 )
 async def post_cancel(request: Request, order_id: int) -> OrderOut:
     with _as_http():
+        return _order_out(await _broker(request).cancel_view(order_id))
+
+
+class SummaryOut(BaseModel):
+    invested_paise: int
+    current_paise: int
+    pnl_paise: int
+    pnl_pct: float | None  # a fraction: 0.012 is +1.2%
+    today_pnl_paise: int
+    today_pct: float | None
+    realised_paise: int
+    charges_paise: int
+    overall_paise: int  # realised + unrealised − charges
+    available_paise: int
+
+
+class RowOut(BaseModel):
+    tradingsymbol: str
+    name: str
+    product: str
+    shares: int
+    avg_paise: int
+    price_paise: int
+    value_paise: int
+    cost_paise: int
+    pnl_paise: int
+    pnl_pct: float | None
+    today_pnl_paise: int
+    day_change_pct: float | None
+
+
+class PortfolioOut(BaseModel):
+    summary: SummaryOut
+    holdings: list[RowOut]  # Delivery
+    intraday: list[RowOut]
+
+
+class DayOut(BaseModel):
+    date: date
+    pnl_paise: int
+    value_paise: int  # savings at the day's end plus holdings at the close
+
+
+class PositionDayOut(BaseModel):
+    date: date
+    shares: int  # at the close
+    pnl_paise: int
+
+
+class PositionOut(BaseModel):
+    tradingsymbol: str
+    name: str
+    shares: int  # Delivery and Intraday together
+    cost_paise: int
+    avg_paise: int | None
+    price_paise: int | None
+    value_paise: int
+    pnl_paise: int
+    pnl_pct: float | None
+    today_pnl_paise: int
+    days: list[PositionDayOut]
+
+
+class SettingsBody(BaseModel):
+    squareoff_at: time
+
+
+class SettingsOut(BaseModel):
+    squareoff_at: str  # "15:20"
+
+
+def _row(r: Row) -> RowOut:
+    return RowOut(**vars(r))
+
+
+def _source_id(request: Request) -> str:
+    source_id: str = request.app.state.refresher.source.id
+    return source_id
+
+
+@router.get("/portfolio", response_model=PortfolioOut)
+async def get_portfolio(request: Request) -> PortfolioOut:
+    async with _sessions(request)() as session:
+        summary, holdings, intraday = await portfolio(session, _source_id(request), _now(request))
+    return PortfolioOut(
+        summary=SummaryOut(**vars(summary)),
+        holdings=[_row(r) for r in holdings],
+        intraday=[_row(r) for r in intraday],
+    )
+
+
+@router.get("/portfolio/days", response_model=list[DayOut])
+async def get_days(request: Request, limit: int = Query(30, ge=1, le=250)) -> list[DayOut]:
+    """Your P&L and total value by trading day, newest first."""
+    async with _sessions(request)() as session:
+        days = await day_pnl(session, _source_id(request), _now(request), limit)
+    return [DayOut(date=d.date, pnl_paise=d.pnl_paise, value_paise=d.value_paise) for d in days]
+
+
+@router.get(
+    "/portfolio/stocks/{symbol}",
+    response_model=PositionOut,
+    responses={404: {"description": "Not a Nifty 500 stock"}},
+)
+async def get_position(
+    request: Request, symbol: str, limit: int = Query(30, ge=1, le=250)
+) -> PositionOut:
+    """Your shares of one stock, and your P&L on it by day (the stock page)."""
+    if universe.stock(symbol) is None:
+        raise HTTPException(404, f"{universe.normalise(symbol)} isn't in the Nifty 500.")
+    async with _sessions(request)() as session:
+        p = await stock_position(session, _source_id(request), symbol, _now(request), limit)
+    return PositionOut(
+        **{k: v for k, v in vars(p).items() if k != "days"},
+        days=[PositionDayOut(**vars(d)) for d in p.days],
+    )
+
+
+@router.get("/trading/settings", response_model=SettingsOut)
+async def get_settings(request: Request) -> SettingsOut:
+    async with _sessions(request)() as session:
+        return SettingsOut(squareoff_at=(await squareoff_at(session)).strftime("%H:%M"))
+
+
+@router.put(
+    "/trading/settings",
+    response_model=SettingsOut,
+    responses={422: {"description": "A time outside 3:00 pm to 3:25 pm"}},
+)
+async def put_settings(request: Request, body: SettingsBody) -> SettingsOut:
+    with _as_http():
         async with _sessions(request)() as session:
-            return _order_out(await cancel(session, order_id, _now(request)))
+            saved = await set_squareoff(session, body.squareoff_at)
+    return SettingsOut(squareoff_at=saved.strftime("%H:%M"))

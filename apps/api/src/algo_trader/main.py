@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from algo_trader.config import Settings, get_settings
 from algo_trader.core import registry
@@ -22,15 +22,18 @@ from algo_trader.modules.daytrader.routes import router as daytrader_router
 from algo_trader.modules.daytrader.runner import DayTraderRunner
 from algo_trader.modules.market import universe
 from algo_trader.modules.market.jobs import MarketRefresher, make_scheduler
-from algo_trader.modules.market.quotes import PricesJob, utcnow
+from algo_trader.modules.market.quotes import PricesJob, QuoteView, load_quotes, utcnow
 from algo_trader.modules.market.routes import router as market_router
 from algo_trader.modules.market.stocks import router as stocks_router
 from algo_trader.modules.screener.routes import router as screener_router
 from algo_trader.modules.screener.service import run_default_screens
 from algo_trader.modules.trading.engine import BrokerJob, check_waiting, trading_symbols
+from algo_trader.modules.trading.orders import Market
+from algo_trader.modules.trading.pricing import market_for
 from algo_trader.modules.trading.routes import router as trading_router
 from algo_trader.modules.watchlist.routes import router as watchlist_router
 from algo_trader.modules.watchlist.service import watched_symbols
+from algo_trader.plugins.brokers.paper import PaperBroker
 
 log = logging.getLogger(__name__)
 
@@ -88,7 +91,15 @@ def create_app(
         app.state.prices = PricesJob(
             sessions, intraday, price_symbols, clock=now, after_store=check_orders
         )
-        app.state.broker = BrokerJob(sessions, source.id, source.id, clock=now)
+        app.state.broker_job = BrokerJob(sessions, source.id, source.id, clock=now)
+
+        async def market_for_broker(session: AsyncSession, symbol: str) -> Market:
+            return await market_for(session, symbol, now(), app.state.prices, app.state.refresher)
+
+        async def broker_quotes(session: AsyncSession, symbols: list[str]) -> dict[str, QuoteView]:
+            return await load_quotes(session, source.id, symbols)
+
+        app.state.broker = PaperBroker().bind(sessions, market_for_broker, now, broker_quotes)
         app.state.daytrader = DayTraderRunner(
             app.state.sessionmaker,
             settings.daytrader_dir.resolve(),
@@ -99,7 +110,7 @@ def create_app(
         except (OSError, SQLAlchemyError):
             log.warning("startup: could not check for interrupted day-trader runs")
         scheduler = (
-            make_scheduler(app.state.refresher, app.state.prices, app.state.broker.tick)
+            make_scheduler(app.state.refresher, app.state.prices, app.state.broker_job.tick)
             if settings.scheduler_enabled
             else None
         )
