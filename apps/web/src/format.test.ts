@@ -8,6 +8,7 @@ import {
   level,
   paise,
   pct,
+  pct2f,
   pctPoints,
   price,
   rupeesToPaise,
@@ -89,5 +90,13 @@ describe("clockText", () => {
     expect(clockText("09:05")).toBe("9:05 am");
     expect(clockText("12:00")).toBe("12:00 pm");
     expect(clockText("00:30")).toBe("12:30 am");
+  });
+});
+
+describe("pct2f", () => {
+  it("signs and keeps two decimals", () => {
+    expect(pct2f(0.0276)).toBe("+2.76%");
+    expect(pct2f(-0.0109)).toBe("−1.09%");
+    expect(pct2f(null)).toBe("–");
   });
 });

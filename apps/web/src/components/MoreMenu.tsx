@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 const LINKS = [
   { label: "Day trader", to: "/daytrader" },
+  { label: "Trading settings", to: "/trading-settings" },
   { label: "Plugins", to: "/plugins" },
   { label: "System health", to: "/health" },
 ] as const;

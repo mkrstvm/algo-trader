@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { pullbackStrategy, qualityStrategy, today } from "./fixtures";
 import { oneList, openSession, staleSession } from "./marketFixtures";
+import { funded, portfolioOut } from "./tradingFixtures";
 import { fakeWatchlists, renderAt, setWide, stubApi } from "./test-utils";
 
 function stubAll(session = openSession) {
@@ -11,6 +12,9 @@ function stubAll(session = openSession) {
     "GET /api/market/session": session,
     "GET /api/screens/today": today,
     "GET /api/strategies": [pullbackStrategy, qualityStrategy],
+    "GET /api/savings": funded,
+    "GET /api/portfolio": portfolioOut,
+    "GET /api/trading/settings": { squareoff_at: "15:20" },
     ...fakeWatchlists(oneList).routes,
   });
 }
@@ -18,12 +22,18 @@ function stubAll(session = openSession) {
 const FOOTER = "Experiment, not investment advice. Prices from Yahoo Finance, delayed.";
 
 describe("layout", () => {
-  it("phone: Watchlist and Strategies tabs, header and footer", async () => {
+  it("phone: five tabs, header and footer", async () => {
     stubAll();
     renderAt("/");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Watchlist", "Strategies"]);
+    expect(links.map((l) => l.textContent)).toEqual([
+      "Watchlist",
+      "Portfolio",
+      "Orders",
+      "Savings",
+      "Strategies",
+    ]);
     expect(within(nav).getByRole("link", { name: "Watchlist" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -40,7 +50,7 @@ describe("layout", () => {
     expect(screen.getByRole("link", { name: "System health" })).toHaveAttribute("href", "/health");
   });
 
-  it("phone: More opens Day trader, Plugins and System health", async () => {
+  it("phone: More opens Day trader, Trading settings, Plugins and System health", async () => {
     stubAll();
     renderAt("/");
     const more = await screen.findByRole("button", { name: "More" });
@@ -54,12 +64,13 @@ describe("layout", () => {
         .map((l) => [l.textContent, l.getAttribute("href")]),
     ).toEqual([
       ["Day trader", "/daytrader"],
+      ["Trading settings", "/trading-settings"],
       ["Plugins", "/plugins"],
       ["System health", "/health"],
     ]);
   });
 
-  it("computer: watchlist beside the page, Strategies and More on top", async () => {
+  it("computer: watchlist beside the page, trading links and More on top, Portfolio at home", async () => {
     setWide(true);
     stubAll();
     renderAt("/");
@@ -70,10 +81,19 @@ describe("layout", () => {
       within(nav)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["Strategies"]);
+    ).toEqual(["Portfolio", "Orders", "Savings", "Strategies"]);
     expect(within(nav).getByRole("button", { name: "More" })).toBeInTheDocument();
-    // The home page on a computer is today's picks, beside the watchlist.
-    expect(await screen.findByRole("heading", { name: "Today", level: 1 })).toBeInTheDocument();
+    // The home page on a computer is the Portfolio, beside the watchlist.
+    expect(await screen.findByRole("heading", { name: "Portfolio", level: 1 })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Portfolio" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    // Savings available is always in view.
+    const header = nav.closest("header") as HTMLElement;
+    expect(
+      await within(header).findByRole("link", { name: /Savings ₹5,00,000.00/ }),
+    ).toHaveAttribute("href", "/savings");
   });
 
   it("shows the stale banner", async () => {

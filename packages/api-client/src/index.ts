@@ -44,6 +44,7 @@ export type PortfolioRow = S["RowOut"];
 export type PortfolioSummary = S["SummaryOut"];
 export type DayPnlOut = S["DayOut"];
 export type StockPosition = S["PositionOut"];
+export type PositionDay = S["PositionDayOut"];
 export type TradingSettings = S["SettingsOut"];
 
 export class ApiError extends Error {

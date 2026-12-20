@@ -144,3 +144,16 @@ export function clockText(hhmm: string): string {
   const hour = h % 12 === 0 ? 12 : h % 12;
   return `${hour}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
+
+const pct2 = new Intl.NumberFormat("en-IN", {
+  style: "percent",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: "exceptZero",
+});
+
+/** A fraction as a signed percentage with two decimals: 0.0276 → +2.76%. */
+export function pct2f(x: Num): string {
+  if (x == null || !Number.isFinite(x)) return DASH;
+  return pct2.format(x).replace("-", MINUS);
+}

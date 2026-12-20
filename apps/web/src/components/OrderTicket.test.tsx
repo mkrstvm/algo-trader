@@ -191,3 +191,32 @@ describe("Stock page Buy and Sell", () => {
     expect(await screen.findByRole("form", { name: "Buy RELIANCE" })).toBeInTheDocument();
   });
 });
+
+describe("Stock page: your shares", () => {
+  it("shows what you hold and adds your columns to day by day", async () => {
+    stubApi(routes());
+    renderAt("/stocks/RELIANCE");
+    expect(
+      await screen.findByText(
+        "Your shares: 10 · avg ₹1,250.00 · P&L +₹345.00 (+2.76%) · today +₹152.00",
+      ),
+    ).toBeInTheDocument();
+    const table = await screen.findByRole("table", { name: "Day by day" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Date", "Close", "Change", "Change %", "Your shares", "Your P&L"]);
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows[0]).toHaveTextContent("+₹152.00");
+    expect(rows[1]).toHaveTextContent("−₹109.00");
+  });
+
+  it("shows nothing extra when you never held it", async () => {
+    stubApi(routes({}, { ...reliancePosition, shares: 0, avg_paise: null, days: [] }));
+    renderAt("/stocks/RELIANCE");
+    const table = await screen.findByRole("table", { name: "Day by day" });
+    expect(within(table).queryByText("Your shares")).toBeNull();
+    expect(screen.queryByText(/^Your shares:/)).toBeNull();
+  });
+});

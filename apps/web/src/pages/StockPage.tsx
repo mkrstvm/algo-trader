@@ -1,4 +1,10 @@
-import { api, type DayRow, type StockOut, type StockRange } from "@algo-trader/api-client";
+import {
+  api,
+  type DayRow,
+  type PositionDay,
+  type StockOut,
+  type StockRange,
+} from "@algo-trader/api-client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { useId, useState } from "react";
@@ -10,7 +16,17 @@ import { PriceChange } from "../components/PriceChange";
 import { QueryState } from "../components/QueryState";
 import { SERIES_COLOURS } from "../components/chartColours";
 import { Button, Notice, Page, Section, Stat } from "../components/ui";
-import { changeWords, day, pct, price, signedInr, time } from "../format";
+import {
+  changeWords,
+  day,
+  paise,
+  pct,
+  pct2f,
+  price,
+  signedInr,
+  signedPaise,
+  time,
+} from "../format";
 import { asOfText, usePriceInterval } from "../market";
 
 const RANGES: { value: StockRange; label: string }[] = [
@@ -102,8 +118,13 @@ export default function StockPage() {
               />
             )}
           </Section>
+          {position.data && position.data.shares > 0 ? (
+            <p className="text-sm">
+              {`Your shares: ${position.data.shares} · avg ${paise(position.data.avg_paise)} · P&L ${signedPaise(position.data.pnl_paise)} (${pct2f(position.data.pnl_pct)}) · today ${signedPaise(position.data.today_pnl_paise)}`}
+            </p>
+          ) : null}
           <Stats stock={data} />
-          <Days symbol={data.symbol} interval={interval} />
+          <Days symbol={data.symbol} interval={interval} mine={position.data?.days ?? []} />
         </Page>
       )}
     </QueryState>
@@ -168,7 +189,15 @@ function Stats({ stock }: { stock: StockOut }) {
   );
 }
 
-function Days({ symbol, interval }: { symbol: string; interval: number }) {
+function Days({
+  symbol,
+  interval,
+  mine,
+}: {
+  symbol: string;
+  interval: number;
+  mine: PositionDay[];
+}) {
   const [limit, setLimit] = useState(FEW_DAYS);
   const days = useQuery({
     queryKey: ["days", symbol, limit],
@@ -184,7 +213,7 @@ function Days({ symbol, interval }: { symbol: string; interval: number }) {
             <p className="text-sm text-mist">No daily prices yet.</p>
           ) : (
             <>
-              <DayTable rows={rows} />
+              <DayTable rows={rows} mine={mine} />
               {limit < MANY_DAYS && rows.length >= limit ? (
                 <Button variant="quiet" onClick={() => setLimit(MANY_DAYS)}>
                   Show more days
@@ -198,7 +227,10 @@ function Days({ symbol, interval }: { symbol: string; interval: number }) {
   );
 }
 
-function DayTable({ rows }: { rows: DayRow[] }) {
+function DayTable({ rows, mine }: { rows: DayRow[]; mine: PositionDay[] }) {
+  const byDate = new Map(mine.map((d) => [d.date, d]));
+  // The columns appear once you hold or have held the stock.
+  const yours = mine.some((d) => d.shares > 0 || d.pnl_paise !== 0);
   return (
     <div className="overflow-x-auto rounded-md border border-rule">
       <table className="w-full text-right text-sm tabular-nums" aria-label="Day by day">
@@ -216,6 +248,16 @@ function DayTable({ rows }: { rows: DayRow[] }) {
             <th scope="col" className="px-3 py-2 font-normal">
               Change %
             </th>
+            {yours ? (
+              <>
+                <th scope="col" className="px-3 py-2 font-normal">
+                  Your shares
+                </th>
+                <th scope="col" className="px-3 py-2 font-normal">
+                  Your P&amp;L
+                </th>
+              </>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -228,6 +270,7 @@ function DayTable({ rows }: { rows: DayRow[] }) {
               <td className="px-3 py-2">{price(r.close)}</td>
               <td className={`px-3 py-2 ${tone(r.change)}`}>{signedInr(r.change)}</td>
               <td className={`px-3 py-2 ${tone(r.change)}`}>{pct(r.change_pct)}</td>
+              {yours ? <MineCells mine={byDate.get(r.date)} /> : null}
             </tr>
           ))}
         </tbody>
@@ -238,4 +281,21 @@ function DayTable({ rows }: { rows: DayRow[] }) {
 
 function tone(n: number | null): string {
   return n == null || n === 0 ? "text-mist" : n > 0 ? "text-gain" : "text-loss";
+}
+
+function MineCells({ mine }: { mine: PositionDay | undefined }) {
+  if (!mine) {
+    return (
+      <>
+        <td className="px-3 py-2 text-mist">–</td>
+        <td className="px-3 py-2 text-mist">–</td>
+      </>
+    );
+  }
+  return (
+    <>
+      <td className="px-3 py-2">{mine.shares}</td>
+      <td className={`px-3 py-2 ${tone(mine.pnl_paise)}`}>{signedPaise(mine.pnl_paise)}</td>
+    </>
+  );
 }
