@@ -106,7 +106,9 @@ const TH = "px-3 py-2 font-normal";
 
 function Table({ label, rows }: { label: string; rows: PortfolioRow[] }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-rule">
+    // relative: the screen-reader-only spans in the cells are absolutely positioned, and must be
+    // clipped by this scroller, or they widen the whole page.
+    <div className="relative overflow-x-auto rounded-md border border-rule">
       <table className="w-full text-right text-sm tabular-nums" aria-label={label}>
         <thead className="bg-slate text-xs text-mist">
           <tr>
