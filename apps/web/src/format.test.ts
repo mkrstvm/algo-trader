@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   day,
+  clockText,
   dayTime,
   inr,
   level,
@@ -79,5 +80,14 @@ describe("paise helpers", () => {
     for (const bad of ["", "abc", "-5", "1.234", "1..2", "1e3", "12 000", "."]) {
       expect(rupeesToPaise(bad)).toBeNull();
     }
+  });
+});
+
+describe("clockText", () => {
+  it("writes 12-hour times", () => {
+    expect(clockText("15:20")).toBe("3:20 pm");
+    expect(clockText("09:05")).toBe("9:05 am");
+    expect(clockText("12:00")).toBe("12:00 pm");
+    expect(clockText("00:30")).toBe("12:30 am");
   });
 });

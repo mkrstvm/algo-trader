@@ -1,10 +1,11 @@
 import { api, type DayRow, type StockOut, type StockRange } from "@algo-trader/api-client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
+import { useParams, useSearch } from "@tanstack/react-router";
 import { useId, useState } from "react";
 
 import { AddToWatchlist } from "../components/AddToWatchlist";
 import { LazyTimeChart as TimeChart } from "../components/LazyTimeChart";
+import { OrderTicket } from "../components/OrderTicket";
 import { PriceChange } from "../components/PriceChange";
 import { QueryState } from "../components/QueryState";
 import { SERIES_COLOURS } from "../components/chartColours";
@@ -42,7 +43,16 @@ export function closeSummary(stock: StockOut): string {
 export default function StockPage() {
   const { symbol } = useParams({ from: "/stocks/$symbol" });
   const [range, setRange] = useState<StockRange>("1m");
+  const { trade: asked } = useSearch({ from: "/stocks/$symbol" });
+  const [trade, setTrade] = useState<"BUY" | "SELL" | null>(
+    asked === "buy" ? "BUY" : asked === "sell" ? "SELL" : null,
+  );
   const interval = usePriceInterval();
+  const position = useQuery({
+    queryKey: ["position", symbol],
+    queryFn: () => api.getStockPosition(symbol),
+  });
+  const held = (position.data?.shares ?? 0) > 0;
   const stock = useQuery({
     queryKey: ["stock", symbol, range],
     queryFn: () => api.getStock(symbol, range),
@@ -56,9 +66,27 @@ export default function StockPage() {
         <Page
           title={data.symbol}
           subtitle={data.name}
-          actions={<AddToWatchlist symbol={data.symbol} />}
+          actions={
+            <>
+              <Button onClick={() => setTrade("BUY")}>Buy</Button>
+              {held ? (
+                <Button variant="quiet" onClick={() => setTrade("SELL")}>
+                  Sell
+                </Button>
+              ) : null}
+              <AddToWatchlist symbol={data.symbol} />
+            </>
+          }
         >
           <PriceBlock stock={data} />
+          {trade ? (
+            <OrderTicket
+              key={trade}
+              symbol={data.symbol}
+              side={trade}
+              onClose={() => setTrade(null)}
+            />
+          ) : null}
           <Section title="Chart">
             <RangePicker value={range} onChange={setRange} />
             {data.history_loading && data.range !== "1d" ? (

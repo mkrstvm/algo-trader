@@ -1,10 +1,12 @@
 import { api, type QuoteOut, type WatchlistOut } from "@algo-trader/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { price } from "../format";
 import { asOfText, useQuotes } from "../market";
+import { useIsWide } from "../useIsWide";
+import { useDebounced } from "../useDebounced";
 import { PriceChange } from "./PriceChange";
 import { QueryState, errorMessage } from "./QueryState";
 import { Button } from "./ui";
@@ -28,15 +30,6 @@ export function WatchlistPanel() {
       }}
     </QueryState>
   );
-}
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return settled;
 }
 
 /** The newest price among the list's quotes, for the "as of" line. */
@@ -109,6 +102,7 @@ function ListView({
   const bySymbol = new Map((quotes.data ?? []).map((q) => [q.symbol, q]));
   const latest = newest(quotes.data ?? []);
   const count = shown.items.length;
+  const wide = useIsWide();
 
   return (
     <div className="space-y-4">
@@ -209,7 +203,7 @@ function ListView({
           {shown.items.map((item) => {
             const q = bySymbol.get(item.symbol);
             return (
-              <li key={item.symbol} className="flex items-center gap-2">
+              <li key={item.symbol} className="group flex items-center gap-2">
                 <Link
                   to="/stocks/$symbol"
                   params={{ symbol: item.symbol }}
@@ -224,6 +218,20 @@ function ListView({
                     <PriceChange change={q?.change} changePct={q?.change_pct} className="text-xs" />
                   </span>
                 </Link>
+                {wide && !editing
+                  ? (["buy", "sell"] as const).map((side) => (
+                      <Link
+                        key={side}
+                        to="/stocks/$symbol"
+                        params={{ symbol: item.symbol }}
+                        search={{ trade: side }}
+                        className="inline-flex min-h-11 items-center rounded-md border border-rule px-3 text-sm opacity-0 hover:border-mist focus:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100"
+                      >
+                        {side === "buy" ? "Buy" : "Sell"}{" "}
+                        <span className="sr-only">{item.symbol}</span>
+                      </Link>
+                    ))
+                  : null}
                 {editing ? (
                   <Button
                     variant="quiet"

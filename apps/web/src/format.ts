@@ -137,3 +137,10 @@ export function rupeesToPaise(text: string): number | null {
   const total = whole * 100 + frac;
   return Number.isSafeInteger(total) ? total : null;
 }
+
+/** A clock time as typed by the API: "15:20" → "3:20 pm". */
+export function clockText(hhmm: string): string {
+  const [h = 0, m = 0] = hhmm.split(":").map(Number);
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return `${hour}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}

@@ -11,7 +11,7 @@ import {
   tcsQuote,
   twoLists,
 } from "../marketFixtures";
-import { FULL_LIST, fakeWatchlists, renderAt, stubApi } from "../test-utils";
+import { FULL_LIST, fakeWatchlists, renderAt, setWide, stubApi } from "../test-utils";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -145,5 +145,19 @@ describe("Watchlist panel", () => {
         "Your watchlist is empty. Search above to add stocks, or add them from Strategies.",
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Watchlist panel on a computer", () => {
+  it("has Buy and Sell links on each row", async () => {
+    setWide(true);
+    const fake = fakeWatchlists(twoLists, [relianceQuote, tcsQuote, abbQuote], [abbHit]);
+    stubApi({ "GET /api/market/session": openSession, "GET /api/orders": [], ...fake.routes });
+    renderAt("/orders");
+    const list = await screen.findByRole("list", { name: "Stocks in this watchlist" });
+    const buy = within(list).getByRole("link", { name: "Buy RELIANCE" });
+    const sell = within(list).getByRole("link", { name: "Sell RELIANCE" });
+    expect(buy).toHaveAttribute("href", "/stocks/RELIANCE?trade=buy");
+    expect(sell).toHaveAttribute("href", "/stocks/RELIANCE?trade=sell");
   });
 });

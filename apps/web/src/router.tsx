@@ -12,6 +12,7 @@ import DayTraderRunPage from "./pages/DayTraderRunPage";
 import DayTraderSkillPage from "./pages/DayTraderSkillPage";
 import HealthPage from "./pages/HealthPage";
 import HomePage from "./pages/HomePage";
+import OrdersPage from "./pages/OrdersPage";
 import PickPage from "./pages/PickPage";
 import PluginsPage from "./pages/PluginsPage";
 import SavingsPage from "./pages/SavingsPage";
@@ -58,7 +59,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/stocks/$symbol",
     component: StockPage,
+    // ?trade=buy|sell opens the order ticket.
+    validateSearch: (s: Record<string, unknown>): { trade?: "buy" | "sell" } =>
+      s.trade === "buy" || s.trade === "sell" ? { trade: s.trade } : {},
   }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/orders", component: OrdersPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/savings", component: SavingsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/plugins", component: PluginsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/health", component: HealthPage }),
