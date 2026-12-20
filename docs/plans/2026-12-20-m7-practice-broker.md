@@ -18,7 +18,7 @@
 
 - **Money:** integer paise everywhere: Python `int`, Postgres `BIGINT`, JSON fields named `*_paise`. Market data stays float rupees, and a price becomes paise only with `to_paise(x) = round(x * 100)`. `Decimal` appears only inside `charges.py` and in the broker protocol's rupee fields. No float money.
 - **One lock:** every change to money, orders or holdings first takes `pg_advisory_xact_lock(hashtext('algo_trader.money'))`, then reads the balance and holdings.
-- **Savings:** add from ₹1 to ₹100 crore per entry (100 to 10,000,000,000 paise), as often as you like. Take out from ₹1 up to the available amount. `balance_paise >= 0` is a CHECK on every entry. Available = balance − money blocked by waiting buys.
+- **Savings:** add from ₹1 to ₹100 crore per entry (100 to 100,000,000,000 paise), as often as you like. Take out from ₹1 up to the available amount. `balance_paise >= 0` is a CHECK on every entry. Available = balance − money blocked by waiting buys.
 - **Times (IST):**
   - The market is **open** when `session_at(...)` says `open` (Monday to Friday, 09:15 to 15:30, not "no trading").
   - A **trading day** is one where `^NSEI` has a 1-minute bar from that day.
@@ -139,7 +139,7 @@
 
 - [ ] **Step 1: Write the failing tests:**
   - `test_add_and_take_out_update_the_balance`: add ₹1,00,000, take out ₹25,000. The balance is 7,500,000 paise and the entries read `Taken out` −2,500,000 then `Added` +10,000,000, newest first.
-  - `test_add_limits`: 99 paise → `Add at least ₹1.00.` and 10,000,000,001 paise → `Add at most ₹100 crore at a time.` Exactly 10,000,000,000 works.
+  - `test_add_limits`: 99 paise → `Add at least ₹1.00.` and 100,000,000,001 paise → `Add at most ₹100 crore at a time.` Exactly 100,000,000,000 works.
   - `test_take_out_limits`: more than available → `You can take out up to ₹X, your available money.`, which also counts a blocked amount (insert a waiting order with `blocked_paise` directly).
   - `test_entries_page`: 5 entries with limit 2 → ids 5, 4, `next_before_id` 4; then 3, 2; then 1 and `null`.
   - `test_balance_check_holds_in_the_database`: inserting an entry with `balance_paise = -1` raises IntegrityError.

@@ -287,18 +287,19 @@ Postgres.
 | Cancel | Any waiting order can be cancelled |
 | Fills | No slippage and no partial fills. The help says real fills can be worse |
 
-**Charges (Zerodha-style, NSE, per executed order).** These are the rates in the vendored pack (Zerodha's list
-as of Oct 2026); check them against zerodha.com/charges when building and record the date:
+**Charges (Zerodha-style, NSE, per executed order).** Checked against zerodha.com/charges on 20 Dec 2026.
+They match the vendored pack (Zerodha's list as of Oct 2026), except NSE's transaction charge, which is now
+0.00307% (the pack has 0.00297%):
 
 | Charge | Delivery (CNC) | Intraday (MIS) |
 |---|---|---|
 | Brokerage | ₹0 | 0.03% or ₹20, whichever is lower |
 | STT | 0.1% on buy and sell | 0.025% on sell |
-| Exchange (NSE) | 0.00297% | 0.00297% |
+| Exchange (NSE) | 0.00307% | 0.00307% |
 | SEBI | ₹10 per crore | ₹10 per crore |
 | Stamp duty | 0.015% on buy | 0.003% on buy |
 | GST | 18% of brokerage + exchange + SEBI | same |
-| DP charge | ₹15.34 per stock, on each day you sell | none |
+| DP charge | ₹15.34 per stock, on each day you sell (GST included) | none |
 
 The total is rounded to paise, and the ticket shows it before you place the order. There is no auto
 square-off fee.
